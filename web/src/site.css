@@ -46,7 +46,10 @@
 .wide-nav { display:none; }
 .care-header { container-type:inline-size; }
 .care-menu .care-links { max-height:65dvh; overflow-y:auto; }
-.care-menu .care-links strong { display:block; color:var(--color-text-secondary); padding:.45rem .4rem 0; }
+.care-menu .care-links strong { display:block; margin:.35rem 0 .2rem; padding:.4rem .6rem; border-radius:.35rem; color:var(--color-accent); background:var(--color-accent-muted); }
+.care-menu .care-links section + section { margin-top:.4rem; padding-top:.2rem; border-top:thin solid var(--color-border); }
+.care-menu .care-links a { font-weight:400; padding-inline:1.1rem .4rem; }
+.care-menu .care-links a[aria-current] { font-weight:700; }
 @container (min-width:56rem) {
   .care-menu { display:none; }
   .care-tools { max-width:82rem; min-height:6rem; justify-content:space-between; flex-wrap:nowrap; gap:0; padding:0 clamp(1rem,3vw,3rem); }
