@@ -30,6 +30,8 @@ export default function Results() {
   const fieldCats = CATEGORIES.filter((c: string[]) => c[2] === field).map((c: string[]) => c[0]);
   const inField = SERVICES.filter((s: any) => s.field === field || (s.extraCats || []).some((c: string) => fieldCats.includes(c)));
   const picked = q.getAll('need').filter(n => NEEDS_BY_FIELD[field]?.[n]);
+  // 舊連結或打錯的選項：不可靜靜忽略，須提示使用者重新選擇
+  const unknown = q.getAll('need').filter(n => !NEEDS_BY_FIELD[field]?.[n]);
   const unsure = field === 'elderly' ? 'unsure' : `${field}-unsure`;
   const needs = picked;
   const specific = needs.filter(n => n !== unsure);
@@ -52,6 +54,8 @@ export default function Results() {
       <VStack gap={2}>
         <Heading level={1}>可能相關的服務</Heading>
         <Text type="large">你選擇了：{FIELD_BY_ID[field].label}；{needs.map(n => NEEDS[n]?.label).join('、') || '未選具體需要'}；{FUND[fund] || ''}。<Link href={`need.html${location.search}`} hasUnderline>修改答案</Link></Text>
+        {unknown.length > 0 && <Banner status="warning" title="部分選項未能辨認" collapsible={false}
+          description={`這條連結包含網站未能辨認的選項（可能是舊連結）。${picked.length ? '以下只按其餘選項列出服務' : '以下先列出整個範疇的服務'}，請按「修改答案」重新選擇所需協助。`} />}
         <Text role="status">{!picked.length ? `你只選了範疇，以下列出該範疇全部 ${hits.length} 項服務。` :
           specific.length ? `以下 ${hits.length} 項包括符合所選需要的服務及區內可先聯絡的服務。` : `你選了「未清楚」，先列出 ${hits.length} 項可協助你了解需要的服務。`}{' '}
           <Link href={fieldUrl(field)} hasUnderline>瀏覽整個範疇</Link></Text>

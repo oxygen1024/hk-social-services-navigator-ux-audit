@@ -147,6 +147,9 @@ const shots = process.argv[2];
   await open("results.html?field=socsec&need=socsec-living");
   assert.ok((await h2s()).includes("高齡津貼／長者生活津貼"), "社會保障結果包括高齡津貼");
 
+  // 舊連結或打錯的需要代號：須提示，不可靜靜列出整個範疇
+  await open("results.html?field=elderly&need=no-such-need");
+  assert.ok(await p.getByText("部分選項未能辨認").isVisible(), "未能辨認的選項要提示");
   // 舊連結沒有 field 參數：由需要推斷範疇
   await open("results.html?need=residential");
   assert.ok((await h2s()).includes("資助安老宿位"), "由需要推斷長者範疇");

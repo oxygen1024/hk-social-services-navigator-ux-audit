@@ -125,7 +125,7 @@ export function SuggestionButton() {
           dialog.current?.showModal();
         }}>
         <ChatBubbleLeftEllipsisIcon aria-hidden="true" width="22" height="22" />
-        意見
+        <span className="suggestion-label">意見</span>
       </button>
       <dialog ref={dialog} onCancel={e => { if (status === 'sending') e.preventDefault(); }} className="suggestion-dialog" aria-labelledby="suggestion-title">
         <form onSubmit={submit}>

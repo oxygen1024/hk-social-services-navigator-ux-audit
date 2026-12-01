@@ -15,21 +15,18 @@ export default function Home() {
     <Page current="index.html" title="尋找社會福利服務">
       <section className="directory-intro">
         <Heading level={1}>尋找社會福利服務</Heading>
-        <Text type="large">社福懶人包是香港社會福利服務指南，方便你為自己或家人尋找支援。社署和機構網站提供官方服務詳情。在這裏，你可以按生活需要搜尋，把不同服務的資格和收費並排比較，再到原網站核實申請方法。</Text>
+        <Text>不知道服務名稱也可以：選擇遇到的困難，查看可能適合的服務，比較資格和收費，再向負責單位核實。</Text>
+        <VStack gap={2} hAlign="start" className="hero-action">
+          <Button label="按需要找服務" variant="primary" size="lg" href="need.html" />
+        </VStack>
         <form role="search" action="services.html" className="home-search">
-          <label htmlFor="home-query">按名稱或關鍵字搜尋</label>
+          <label htmlFor="home-query">已知道服務名稱？按名稱或關鍵字搜尋</label>
           <input id="home-query" name="q" type="search" placeholder="例如：社區券、綜援" />
           <button type="submit">搜尋</button>
         </form>
       </section>
 
       <VideoCard id={VIDEOS.home} heading="短片：一分鐘認識社福懶人包" title="社福懶人包介紹短片" note="服務資料以網站文字及官方網頁為準。" />
-
-      <VStack gap={2}>
-        <Heading level={2}>未清楚服務名稱？</Heading>
-        <Text>選擇服務對象、所需協助及資助偏好，查看可能適合的服務。</Text>
-        <Button label="按需要找服務" variant="primary" size="lg" href="need.html" />
-      </VStack>
 
       <VStack gap={2}>
         <Heading level={2}>按服務範疇瀏覽</Heading>

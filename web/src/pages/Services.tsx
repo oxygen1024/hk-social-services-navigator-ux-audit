@@ -97,10 +97,10 @@ export default function Services() {
           <Text>{field.intro}</Text>
           <VideoCard id={(VIDEOS as Record<string, string>)[field.id]} heading={`短片：認識${field.label}`} title={`${field.label}介紹短片`} note="服務資料以網站文字及官方網頁為準。" />
           <Link href="services.html" hasUnderline>查看其他服務範疇</Link>
-        </> : <Text type="large">按服務範疇及類別列出社署及其他政府部門的服務。按服務名稱即可查看門檻、申請步驟、收費及聯絡方法。</Text>}
-        {!field && !q && <List listStyle="disc">
-          {FIELDS.map(f => <ListItem key={f.id} label={<Link href={fieldUrl(f.id)} hasUnderline>{f.label}</Link>} />)}
-        </List>}
+        </> : <Text>按服務範疇及類別列出社署及其他政府部門的服務。按服務名稱即可查看門檻、申請步驟、收費及聯絡方法。</Text>}
+        {!field && !q && <nav aria-label="服務範疇"><ul className="field-links">
+          {FIELDS.map(f => <li key={f.id}><a href={fieldUrl(f.id)}>{f.label}</a></li>)}
+        </ul></nav>}
       </VStack>
       {!field && !params.get('q') && centreFinder}
       {field ? <details className="field-filters"><summary>篩選及排列服務</summary>{filters}</details> : filters}
