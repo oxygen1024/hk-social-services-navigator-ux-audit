@@ -51,7 +51,7 @@ export const MORE = [
     forWhom: ["中年失業後領取綜援，希望重新建立工作習慣", "領取綜援期間找到兼職，想了解入息會否全數扣減"],
     elder: "參加者可累積工作經驗，提升受僱能力。",
     carer: "家人可協助了解參加安排及豁免計算入息的規定。",
-    source2: ["https://www.swd.gov.hk/storage/asset/section/246/sc/CSSAG042026%28Chi%29.pdf", "綜援指引第九節"],
+    source2: ["https://www.swd.gov.hk/storage/asset/section/246/tc/CSSAG102026%28Chi%29.pdf", "綜援指引第九節"],
   },
   {
     id: "socsec-pcssa",
