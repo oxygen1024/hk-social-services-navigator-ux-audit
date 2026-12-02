@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "review:data": "node scripts/record-review.mjs",
-    "postreview:data": "vite build"
+    "postreview:data": "vite build",
+    "check:links": "node scripts/check-links.mjs"
   },
   "keywords": [],
   "author": "",

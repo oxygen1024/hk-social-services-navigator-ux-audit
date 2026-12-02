@@ -34,6 +34,16 @@ node tests/site-check.js
 
 **發布**：把建置後的 `docs/` commit 並 push 至 `main`，GitHub Pages 會自動更新。
 
+### 流量統計、Google 搜尋及死連結
+
+- **Cloudflare Web Analytics**：把 token 填入 [`web/site-config.js`](web/site-config.js)，重新建置後全站每頁都會載入統計。留空則不載入。
+- **Google Search Console**：建議用「網域」方式，在網域商加 DNS TXT 紀錄驗證，不用改網站；驗證後提交 `https://socialservicelazypack.com/sitemap.xml`。如改用 HTML 標記驗證，把驗證碼填入 `web/site-config.js`。
+- **死連結**：GitHub Actions 每星期一自動檢查 `web/src` 內所有外部連結，發現失效連結會開 issue，修好後自動關閉。亦可手動執行：
+
+```bash
+cd web && npm run check:links
+```
+
 ## 研究資料
 
 | 檔案 | 內容 |
