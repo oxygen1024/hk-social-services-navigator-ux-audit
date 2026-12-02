@@ -2,12 +2,22 @@ import {defineConfig} from 'vite';
 import {buildPreviews} from './scripts/static-previews.mjs';
 import react from '@vitejs/plugin-react';
 import {resolve} from 'node:path';
+import {CLOUDFLARE_BEACON_TOKEN, GOOGLE_SITE_VERIFICATION} from './site-config.js';
 
 const pages = ['index', 'need', 'results', 'services', 'service', 'list', 'compare'];
 // 輸出到 ../docs，GitHub Pages 由 main 分支 /docs 發布；保留舊網址
 export default defineConfig({
   base: './',
   plugins: [react(), {
+    // 有設定才加入 Search Console 驗證及 Cloudflare 統計（見 site-config.js）
+    name: 'site-services',
+    transformIndexHtml() {
+      const tags = [];
+      if (GOOGLE_SITE_VERIFICATION) tags.push({tag: 'meta', attrs: {name: 'google-site-verification', content: GOOGLE_SITE_VERIFICATION}, injectTo: 'head'});
+      if (CLOUDFLARE_BEACON_TOKEN) tags.push({tag: 'script', attrs: {defer: true, src: 'https://static.cloudflareinsights.com/beacon.min.js', 'data-cf-beacon': JSON.stringify({token: CLOUDFLARE_BEACON_TOKEN})}, injectTo: 'body'});
+      return tags;
+    },
+  }, {
     name: 'static-service-previews',
     configureServer(server) {
       const previews = new Map();
