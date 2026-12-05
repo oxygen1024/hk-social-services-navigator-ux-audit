@@ -49,7 +49,7 @@ const ROUTES = {
 // how 下一步（結果頁使用）｜cost＋costTable 收費｜chart 圖表｜contacts [名稱, 電話, 時間]｜ask 建議查詢問題
 const SERVICES = [
   {
-    id: "assessment", cat: "entry", name: "安老服務統一評估機制及中央輪候冊", fund: "資助", route: "referral",
+    id: "assessment", youtube: "Vlseqs3KWss", cat: "entry", name: "安老服務統一評估機制及中央輪候冊", fund: "資助", route: "referral",
     needs: [],
     what: "如家人日常起居需要幫手，想申請資助上門照顧、日間護理或院舍，可先找社工。評估員會透過家訪及會面了解長者的生活能力，再由社工解釋可選的服務及輪候安排。",
     rule: "申請以下服務均須先接受此評估：",
@@ -71,7 +71,7 @@ const SERVICES = [
     checked: "2026-11-28",
   },
   {
-    id: "centres", cat: "entry", name: "長者地區中心／長者鄰舍中心", fund: "資助", route: "direct",
+    id: "centres", youtube: "9VkGutrv2n8", cat: "entry", name: "長者地區中心／長者鄰舍中心", fund: "資助", route: "direct",
     needs: ["unsure", "alone"],
     what: "如不知從何開始，可先聯絡這些中心。中心社工會了解長者需要，協助申請評估及其他服務。",
     rule: "任何人均可聯絡：",
@@ -106,7 +106,7 @@ const SERVICES = [
     source: SWD + "/cat_commsupp/elderly_centres/",
   },
   {
-    id: "home-support", cat: "home", name: "家居支援服務", fund: "資助", route: "light",
+    id: "home-support", youtube: "hkp-NgbLzR0", cat: "home", name: "家居支援服務", fund: "資助", route: "light",
     alias: ["綜合家居照顧服務"],
     needs: ["personal", "meals", "home"],
     what: "上門提供膳食、家居清潔、個人照顧及護送服務，讓身體機能**輕度缺損**的長者可繼續在家中生活。",
@@ -132,7 +132,7 @@ const SERVICES = [
     checked: "2026-11-28",
   },
   {
-    id: "frail-home", cat: "home", name: "體弱長者家居照顧服務", fund: "資助", route: "assess",
+    id: "frail-home", youtube: "QI3JQzZIuTc", cat: "home", name: "體弱長者家居照顧服務", fund: "資助", route: "assess",
     alias: ["綜合家居照顧服務（體弱個案）", "改善家居及社區照顧服務"],
     needs: ["personal", "nursing"],
     what: "為**體弱**長者上門提供個人照顧、護理及復康運動，協助長者盡量在家中安老，並支援照顧者。",
@@ -154,7 +154,7 @@ const SERVICES = [
     checked: "2026-11-28",
   },
   {
-    id: "ccsv", cat: "home", name: "長者社區照顧服務券（社區券）", fund: "資助＋共同付款", route: "invite",
+    id: "ccsv", youtube: "C7h_L6aGBMU", cat: "home", name: "長者社區照顧服務券（社區券）", fund: "資助＋共同付款", route: "invite",
     alias: ["社區券"],
     needs: ["personal", "nursing", "day"],
     what: "政府資助長者**自行選擇**認可服務單位，使用中心服務、上門服務，或同時使用兩者。負擔能力較低的長者可獲較多資助。",
@@ -179,7 +179,7 @@ const SERVICES = [
     checked: "2026-11-28",
   },
   {
-    id: "daycare", cat: "day", name: "長者日間護理中心／單位", fund: "資助", route: "assess",
+    id: "daycare", youtube: "bk3Egyp2ZfU", cat: "day", name: "長者日間護理中心／單位", fund: "資助", route: "assess",
     needs: ["day", "nursing", "personal"],
     what: "長者日間在中心接受照顧、復康運動及參與社交活動，晚上回家。照顧者日間可上班或休息。",
     rule: "須符合全部條件：",
@@ -201,7 +201,7 @@ const SERVICES = [
     checked: "2026-11-28",
   },
   {
-    id: "day-respite", cat: "day", name: "長者日間暫託服務", fund: "資助", route: "direct",
+    id: "day-respite", youtube: "BWourJdHPQs", cat: "day", name: "長者日間暫託服務", fund: "資助", route: "direct",
     needs: ["break", "day"],
     what: "照顧者需要休息或處理事務時，長者可短期在日間前往中心或院舍接受照顧。",
     rule: "須符合全部條件：",
@@ -228,7 +228,7 @@ const SERVICES = [
     source: SWD + "/cat_careersupp/drrr/dayrespite/",
   },
   {
-    id: "res-respite", cat: "day", name: "長者住宿暫託服務", fund: "資助", route: "referral",
+    id: "res-respite", youtube: "mO1nVzKncKw", cat: "day", name: "長者住宿暫託服務", fund: "資助", route: "referral",
     needs: ["break"],
     what: "為長者提供臨時而短暫的住宿照顧，讓照顧者得以喘息，減低照顧壓力。",
     rule: "須符合全部條件：",
@@ -256,7 +256,7 @@ const SERVICES = [
     routeLabel: "一般由社工轉介｜非辦公時間有特別安排",
   },
   {
-    id: "subsidised-rc", cat: "residential", name: "資助安老宿位", fund: "資助", route: "assess",
+    id: "subsidised-rc", youtube: "gAMlETxX5Sw", cat: "residential", name: "資助安老宿位", fund: "資助", route: "assess",
     needs: ["residential"],
     what: "長者因個人、社會、健康或其他原因未能在家中居住，可申請政府資助的院舍宿位。",
     rule: "須符合全部條件：",
@@ -277,7 +277,7 @@ const SERVICES = [
     source: SWD + "/cat_residentcare/subrcheplace/index.html",
   },
   {
-    id: "rcsv", cat: "residential", name: "長者院舍照顧服務券（院舍券）", fund: "資助＋共同付款", route: "invite",
+    id: "rcsv", youtube: "loprEm0E7iM", cat: "residential", name: "長者院舍照顧服務券（院舍券）", fund: "資助＋共同付款", route: "invite",
     alias: ["院舍券"],
     needs: ["residential"],
     what: "政府資助長者**自行選擇**參與計劃的安老院，並設 **6 個月試用期**。負擔能力較低的長者支付較低比例的費用。",
@@ -306,7 +306,7 @@ const SERVICES = [
     checked: "2026-11-28",
   },
   {
-    id: "private-rc", cat: "residential", name: "非資助安老宿位", fund: "自費", route: "direct",
+    id: "private-rc", youtube: "iCwMkFhrey0", cat: "residential", name: "非資助安老宿位", fund: "自費", route: "direct",
     needs: ["residential"],
     what: "合約院舍、自負盈虧安老院、私營安老院及部分津助護理安老院舍提供的非資助宿位。",
     rule: "入住條件：",
