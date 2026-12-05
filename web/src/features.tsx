@@ -85,17 +85,26 @@ export function SuggestionButton() {
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [message, setMessage] = useState('');
   const requestId = useRef('');
-  const [centre, setCentre] = useState<any>(null);
+  // 資料有誤回報：中心卡（report-centre）及服務頁（report-service）共用同一個表格
+  const [subject, setSubject] = useState<{heading: string; line: string; context: string} | null>(null);
   useEffect(() => {
-    const report = (event: Event) => {
-      const unit = (event as CustomEvent).detail;
-      setCentre(unit); setMessage(''); requestId.current = ''; setStatus('idle');
+    const open = (next: {heading: string; line: string; context: string}) => {
+      setSubject(next); setMessage(''); requestId.current = ''; setStatus('idle');
       dialog.current?.showModal();
     };
-    window.addEventListener('report-centre', report);
-    return () => window.removeEventListener('report-centre', report);
+    const centre = (event: Event) => {
+      const u = (event as CustomEvent).detail;
+      open({heading: '回報中心資料有誤', line: `${u.name} · ${u.kind} · ${u.tel}`, context: `【中心資料回報】${u.kind}｜${u.name}｜${u.siteDistrict}｜${u.tel}\n`});
+    };
+    const service = (event: Event) => {
+      const v = (event as CustomEvent).detail;
+      open({heading: '回報服務資料有誤', line: v.name, context: `【服務資料回報】${v.name}｜${v.id}\n`});
+    };
+    window.addEventListener('report-centre', centre);
+    window.addEventListener('report-service', service);
+    return () => { window.removeEventListener('report-centre', centre); window.removeEventListener('report-service', service); };
   }, []);
-  const context = centre ? `【中心資料回報】${centre.kind}｜${centre.name}｜${centre.siteDistrict}｜${centre.tel}\n` : '';
+  const context = subject?.context || '';
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!message.trim() || status === 'sending' || status === 'sent') return;
@@ -120,7 +129,7 @@ export function SuggestionButton() {
     <>
       <button type="button" className="suggestion-ball" aria-haspopup="dialog"
         aria-label="提供網站意見" onClick={() => {
-          if (centre) {setCentre(null); setMessage(''); requestId.current = '';setStatus('idle');}
+          if (subject) {setSubject(null); setMessage(''); requestId.current = '';setStatus('idle');}
           else if (status === 'sent') setStatus('idle');
           dialog.current?.showModal();
         }}>
@@ -130,12 +139,12 @@ export function SuggestionButton() {
       <dialog ref={dialog} onCancel={e => { if (status === 'sending') e.preventDefault(); }} className="suggestion-dialog" aria-labelledby="suggestion-title">
         <form onSubmit={submit}>
           <header>
-            <h2 id="suggestion-title">{centre ? '回報中心資料有誤' : '提供網站意見'}</h2>
+            <h2 id="suggestion-title">{subject ? subject.heading : '提供網站意見'}</h2>
             <button type="button" disabled={status === 'sending'} onClick={() => dialog.current?.close()}>關閉</button>
           </header>
           {status !== 'sent' && <>
-            {centre && <p>{centre.name} · {centre.kind} · {centre.tel}</p>}
-            <label htmlFor="suggestion-body">{centre ? '哪項資料需要更新？請寫明正確資料或提供來源。' : '你希望這個網站怎樣改善？'}</label>
+            {subject && <p>{subject.line}</p>}
+            <label htmlFor="suggestion-body">{subject ? '哪項資料需要更新？請寫明正確資料或提供來源。' : '你希望這個網站怎樣改善？'}</label>
             <textarea id="suggestion-body" rows={4} required maxLength={1000 - context.length} value={message}
               readOnly={status === 'sending'} aria-describedby="suggestion-note" onChange={event => {
                 setMessage(event.target.value);

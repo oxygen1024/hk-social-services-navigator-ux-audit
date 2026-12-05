@@ -116,6 +116,11 @@ const shots = process.argv[2];
   assert.strictEqual(body.split("(NEC)").length - 1, 1, "同一名詞英文只出一次");
   await open("service.html?id=ccsv");
   assert.ok(await p.getByText("社區券六個共同付款級別").isVisible(), "社區券共同付款圖");
+  // 每個服務頁都有「資料有誤回報」，開啟意見表格並附服務名稱（不會提交）
+  await open("service-home-support.html");
+  await p.getByRole("button", { name: "資料有誤回報" }).click();
+  assert.strictEqual((await p.locator("#suggestion-title").textContent()).trim(), "回報服務資料有誤", "服務資料回報表格");
+  await p.keyboard.press("Escape");
   await open("service.html?id=nope");
   assert.ok(await p.getByText("找不到這項服務").first().isVisible());
 

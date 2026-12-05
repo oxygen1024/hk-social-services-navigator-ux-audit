@@ -10,6 +10,7 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {Table} from '@astryxdesign/core/Table';
 import {ROUTES, TERMS, FIELDS, fieldUrl} from './catalog.js';
 import {latestReview} from './reviews.js';
+import {LANDSCAPE} from './videos.js';
 import {ListCount, SuggestionButton} from './features';
 
 const GROUPS = [
@@ -212,14 +213,15 @@ export function Page({current, title, children}: {current: string; title?: strin
 // YouTube 短片（私隱加強模式：未按播放前不設追蹤 cookie）。直屏 9:16。
 export function VideoCard({id, heading, title, note}: {id?: string; heading: string; title: string; note: string}) {
   if (!id) return null;
-  // 影片大小為原來的三分之二（播放器 356×633 → 237×422）
+  // 直版影片為原來的三分之二（播放器 237×421）；橫版影片在電腦上約佔內容闊度三分之二，手機全闊
+  const wide = LANDSCAPE.has(id);
   return (
-    <Card padding={3} maxWidth={261}>
+    <Card padding={3} maxWidth={wide ? 760 : 261}>
       <VStack gap={2}>
         <Text weight="bold">{heading}</Text>
         <iframe src={`https://www.youtube-nocookie.com/embed/${id}`} title={title} loading="lazy"
           allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-          style={{width: '100%', aspectRatio: '9 / 16', border: 0}} />
+          style={{width: '100%', aspectRatio: wide ? '16 / 9' : '9 / 16', border: 0}} />
         <Text type="supporting" color="secondary">影片由 YouTube 播放，播放時會連接 YouTube。{note}</Text>
       </VStack>
     </Card>

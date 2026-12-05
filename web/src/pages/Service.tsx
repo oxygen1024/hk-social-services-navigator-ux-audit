@@ -1,6 +1,7 @@
 import {VStack, HStack, Card} from '@astryxdesign/core/Layout';
 import {Text, Heading} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
+import {Button} from '@astryxdesign/core/Button';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Breadcrumbs, BreadcrumbItem} from '@astryxdesign/core/Breadcrumbs';
 import {Stepper, Step} from '@astryxdesign/core/Stepper';
@@ -67,6 +68,8 @@ export default function Service() {
   const rawFrom = q.get('from');
   const from = rawFrom === null ? null : rawFrom.startsWith('?') ? rawFrom : '';
   const rich = useTerms(s.id === 'ccsv' ? TERMS.map(([, en]) => en) : termsIn(s.name));
+  // 「資料有誤回報」：開啟頁面右下角的意見表格，並附上服務名稱
+  const report = () => window.dispatchEvent(new CustomEvent('report-service', {detail: {id: s.id, name: s.name}}));
   const cat = Object.fromEntries(CATEGORIES)[s.cat];
   const others = SERVICES.filter((o: any) => o.cat === s.cat && o.id !== s.id);
   const sections = ['資格','適合人士','服務內容','申請步驟',...((s.cost || s.costTable || s.chart) ? [s.costTitle || '收費或資助'] : []),'聯絡'];
@@ -88,7 +91,7 @@ export default function Service() {
         <Tags s={s} />
         <Text type="large">{rich(s.what)}</Text>
         {s.contactJump && <Link href="#service-contacts" hasUnderline>{s.contactJump}</Link>}
-        <HStack gap={2}><SaveButton id={s.id} name={s.name} /></HStack>
+        <HStack gap={2} wrap="wrap"><SaveButton id={s.id} name={s.name} /><Button label="資料有誤回報" variant="ghost" onClick={report} /></HStack>
         <nav className="section-index" aria-label="本頁目錄">{sections.map((label, i) => <a key={label} href={'#'+anchors[i]}>{label}</a>)}</nav>
         <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} note={`內容以下方文字及${s.org || '社署'}資料為準。`} />
       </VStack>
@@ -158,7 +161,7 @@ export default function Service() {
 
       <Text type="supporting" color="secondary">
         來源：<Link href={s.source} hasUnderline>{s.sourceLabel || (s.org || '社署') + '網頁'}</Link>
-        {s.source2 && <>；<Link href={s.source2[0]} hasUnderline>{s.source2[1]}</Link></>}，最近核對日期 <time dateTime={serviceChecked(s)}>{serviceChecked(s)}</time>
+        {s.source2 && <>；<Link href={s.source2[0]} hasUnderline>{s.source2[1]}</Link></>}，最近核對日期 <time dateTime={serviceChecked(s)}>{serviceChecked(s)}</time>。發現資料有錯？<Link href="#" hasUnderline onClick={e => { e.preventDefault(); report(); }}>回報資料有誤</Link>
       </Text>
 
       {others.length > 0 && (
