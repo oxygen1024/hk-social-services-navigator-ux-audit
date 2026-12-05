@@ -162,6 +162,13 @@ const shots = process.argv[2];
   await p.waitForSelector("[role=main] h2");
   assert.ok((await h2s()).includes("學校書簿津貼、學生車船津貼及上網費津貼"), "教育範疇結果");
   assert.ok(!new URL(p.url()).searchParams.get("fund"), "冇自費服務的範疇不帶 fund");
+  // 交通費：長者、康復及學生都列出相關優惠
+  await open("results.html?field=elderly&need=transport");
+  assert.ok((await h2s()).includes("長者及合資格殘疾人士公共交通票價優惠計劃（兩蚊兩折）"), "長者交通費");
+  await open("results.html?field=rehab&need=rehab-transport");
+  assert.ok((await h2s()).includes("公共交通費用補貼計劃"), "康復交通費");
+  await open("results.html?field=edu&need=edu-transport");
+  assert.ok((await h2s()).includes("港鐵學生乘車優惠計劃（學生八達通）"), "學生乘車優惠");
   // 危機需要：結果頁頂部顯示 24 小時熱線
   await open("results.html?field=family&need=family-abuse");
   assert.ok(await p.locator('[role=main] a[href="tel:18288"]').first().isVisible(), "家暴結果要即時顯示熱線");

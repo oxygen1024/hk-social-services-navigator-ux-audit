@@ -23,6 +23,7 @@ const NEEDS = {
   break: { label: "照顧者需要休息", eg: "身心疲累、需外出數天" },
   residential: { label: "考慮入住院舍", eg: "家中無法照顧" },
   money: { label: "生活費及津貼", eg: "高齡津貼、照顧者津貼" },
+  transport: { label: "交通費", eg: "乘車優惠、每月車費開支" },
   alone: { label: "獨居或缺乏關顧", eg: "希望有人探訪" },
   unsure: { label: "未清楚", eg: "不知如何描述" },
 };

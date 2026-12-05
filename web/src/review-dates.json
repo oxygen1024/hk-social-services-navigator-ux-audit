@@ -1,5 +1,7 @@
 {
-  "services": {},
+  "services": {
+    "edu-mtr-student": "2026-12-05"
+  },
   "centres": {},
   "directories": {}
 }

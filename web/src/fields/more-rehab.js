@@ -9,6 +9,10 @@ const VES = "https://www.ves.swd.gov.hk/tc/";
 // 如不採納，可把 rehab-alcpd 及 rehab-snt 的 cat 改為 "rehab-entry"。
 export const NEW_CATEGORIES = [["rehab-fin", "津貼及信託"]];
 
+export const NEW_NEEDS = {
+  "rehab-transport": { label: "交通費", eg: "乘車優惠、每月車費開支" },
+};
+
 export const MORE = [
   {
     id: "rehab-rrs", cat: "rehab-entry",
