@@ -71,7 +71,7 @@ const SERVICES = [
     checked: "2026-11-28",
   },
   {
-    id: "centres", youtube: "9VkGutrv2n8", cat: "entry", name: "長者地區中心／長者鄰舍中心", fund: "資助", route: "direct",
+    id: "centres", youtube: "0JE-OQjR0V0", cat: "entry", name: "長者地區中心／長者鄰舍中心", fund: "資助", route: "direct",
     needs: ["unsure", "alone"],
     what: "如不知從何開始，可先聯絡這些中心。中心社工會了解長者需要，協助申請評估及其他服務。",
     rule: "任何人均可聯絡：",
@@ -89,7 +89,7 @@ const SERVICES = [
     source: SWD + "/cat_commsupp/elderly_centres/",
   },
   {
-    id: "ste", cat: "entry", name: "長者支援服務隊", fund: "資助", route: "direct",
+    id: "ste", youtube: "9VkGutrv2n8", cat: "entry", name: "長者支援服務隊", fund: "資助", route: "direct",
     needs: ["alone"],
     what: "設於長者地區中心，關懷及協助有需要的長者，並鼓勵長者擔任義工。",
     rule: "可透過以下任何一種方式：",
