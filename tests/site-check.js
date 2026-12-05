@@ -74,7 +74,9 @@ const shots = process.argv[2];
   // 服務目錄及搜尋
   await open("services.html");
   const ids = await p.$$eval('[role=main] a[href^="service-"]', (as) => [...new Set(as.map((a) => new URL(a.href).pathname.split("/").pop().slice(8, -5)))]);
-  assert.ok(ids.length === 114, "服務目錄應收錄各範疇的服務");
+  // 數目由網站資料計算，新增服務毋須修改測試
+  const {SERVICES} = await import(require("path").join(__dirname, "../web/src/catalog.js"));
+  assert.strictEqual(ids.length, SERVICES.length, "服務目錄應收錄各範疇的服務");
   await p.getByLabel("搜尋服務").fill("社區券");
   assert.ok(await p.locator('[role=main] a[href="service-ccsv.html"]').first().isVisible(), "搜尋社區券");
   assert.strictEqual(await p.locator('[role=main] a[href="service-ssa.html"]').count(), 0, "搜尋結果只顯示相關服務");
