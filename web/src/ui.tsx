@@ -35,7 +35,7 @@ export function useTerms(initial: string[] = []) {
       seen.add(en);
       const end = m.index! + m[0].length;
       push(text.slice(last, end), `${key}-${end}k`);
-      out.push(<Text key={`${key}-${end}`} color="secondary" lang="en"> ({en})</Text>);
+      out.push(<Text key={`${key}-${end}`} color="secondary" lang="en" className="term-en"> ({en})</Text>);
       last = end;
     }
     push(text.slice(last), `${key}-end`);
