@@ -5,7 +5,7 @@ const ST = "https://www.swd.gov.hk/storage/asset/section";
 export const FIELD = {
   id: "socsec",
   label: "社會保障",
-  intro: "收入不足以應付生活、因嚴重殘疾需要經濟支援，或因暴力罪行、交通意外受傷及遇上災難，可查看社署的援助。",
+  intro: "收入不足以應付生活、因嚴重殘疾需要經濟支援，或因暴力罪行、交通意外傷亡及遇上災難，可查看社署的援助。",
 };
 
 export const CATEGORIES = [
