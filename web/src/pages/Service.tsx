@@ -10,6 +10,7 @@ import {canonicalId, contentLink, serviceUrl} from '../paths.js';
 import {serviceChecked} from '../reviews.js';
 import {Page, Calls, Tags, DataTable, useTerms, termsIn, VideoCard} from '../ui';
 import {ServiceDiagram} from '../diagrams';
+import {CIVIL} from '../civil.js';
 import {SaveButton, useDistrict, DistrictSelector, UnitList} from '../features';
 import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, fieldUrl} from '../catalog.js';
 
@@ -149,6 +150,11 @@ export default function Service() {
         <Calls items={s.contacts.length ? s.contacts : (s.field === 'elderly' || s.field === 'rehab' ? FALLBACK : FALLBACK_OTHER)} />
         {s.links.length > 0 && <List listStyle="disc">{s.links.map(([t, u]: string[]) => <ListItem key={u} label={<Link href={contentLink(u)} target={/^https?:/.test(u) ? '_blank' : undefined} rel={/^https?:/.test(u) ? 'noopener noreferrer' : undefined} hasUnderline>{t}{/^https?:/.test(u) && '（外部網站，另開分頁）'}</Link>} />)}</List>}
       </Block></section>
+
+      {CIVIL[s.id] && <Block id="civil" title="延伸閱讀（民間資料）">
+        <List listStyle="disc">{CIVIL[s.id].map(([t, org, u]) => <ListItem key={u} label={<Text><Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}（外部網站，另開分頁）</Link>：{org}</Text>} />)}</List>
+        <Text type="supporting" color="secondary">民間網站由其營運機構編寫，本網站已與官方資料核對；如有不同，以官方資料為準。</Text>
+      </Block>}
 
       {s.ask && <Block title="致電時可查詢的問題">{bullets(s.ask)}<Text type="supporting" color="secondary">以上為建議問題，可按實際情況修改。</Text></Block>}
 
