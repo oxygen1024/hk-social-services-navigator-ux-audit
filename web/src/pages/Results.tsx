@@ -11,6 +11,8 @@ import {CATEGORIES, NEEDS, NEEDS_BY_FIELD, SERVICES, CENTRE_LIST, ENTRY, FIELD_B
 // 沒有專屬電話的服務，以 182 183 作最後一步（社署頁面：提供資訊、諮詢及轉介）
 const FALLBACK = [['不知道應聯絡誰？照顧者支援專線，24 小時由社工接聽', '182183', '']];
 const FALLBACK_OTHER = [['不知道應聯絡誰？社署熱線，可查詢福利服務及轉介', '23432255', '']];
+// 危機需要：結果頁頂部即時顯示 24 小時熱線（號碼見社署「支援虐兒、虐待配偶／同居情侶及性暴力受害人服務」及陪我講網站）
+const CRISIS = ['family-abuse', 'family-sexual', 'family-shelter', 'family-emotion'];
 const FUND = {both: '資助和自費都想查看', sub: '資助', self: '自費', unsure: '未清楚'} as Record<string, string>;
 
 export default function Results() {
@@ -47,13 +49,18 @@ export default function Results() {
   const genericNumber = field === 'elderly' || field === 'rehab' ? '182183' : '23432255';
   const needsGeneralContact = hits.some(s => !s.contacts.length || s.contacts.some(([, number]) => number === genericNumber));
   const rich = useTerms();
+  const showFund = SERVICES.some((s: any) => s.field === field && s.fund.startsWith('自費'));
+  const crisis = picked.some(n => CRISIS.includes(n));
 
   return (
     <Page current="need.html" title="可能相關的服務">
       <Link href={`need.html${location.search}`}>返回問題</Link>
       <VStack gap={2}>
         <Heading level={1}>可能相關的服務</Heading>
-        <Text type="large">你選擇了：{FIELD_BY_ID[field].label}；{needs.map(n => NEEDS[n]?.label).join('、') || '未選具體需要'}；{FUND[fund] || ''}。<Link href={`need.html${location.search}`} hasUnderline>修改答案</Link></Text>
+        <Text>你選擇了：<Text weight="bold">{FIELD_BY_ID[field].label}</Text>；{needs.map(n => NEEDS[n]?.label).join('、') || '未選具體需要'}{showFund && `；${FUND[fund] || ''}`}。<Link href={`need.html${location.search}`} hasUnderline>修改答案</Link></Text>
+        {crisis && <Banner status="error" title="有即時危險？請先致電" collapsible={false}>
+          <Calls items={[['報警或召喚救護車', '999', ''], ['向晴熱線（家庭危機，24 小時）', '18288', ''], ['芷若園（性暴力及家庭暴力，24 小時）', '18281', ''], ['「情緒通」精神健康支援（24 小時）', '18111', '']]} />
+        </Banner>}
         {unknown.length > 0 && <Banner status="warning" title="部分選項未能辨認" collapsible={false}
           description={`這條連結包含網站未能辨認的選項（可能是舊連結）。${picked.length ? '以下只按其餘選項列出服務' : '以下先列出整個範疇的服務'}，請按「修改答案」重新選擇所需協助。`} />}
         <Text role="status">{!picked.length ? `你只選了範疇，以下列出該範疇全部 ${hits.length} 項服務。` :

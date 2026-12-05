@@ -112,10 +112,17 @@ const shots = process.argv[2];
 
   // 問答 → 結果 → 服務頁 → 返回結果 → 修改答案
   await open("need.html");
-  await p.getByRole("button", { name: "查看結果" }).click();
-  assert.ok(await p.getByText("請先選擇服務對象").first().isVisible(), "未選範疇要提示");
-  await p.getByRole("radio", { name: "長者服務" }).check();
+  await p.getByRole("button", { name: "下一步" }).click();
+  assert.ok(await p.getByText("請先選擇一項").first().isVisible(), "未選情況要提示");
+  await p.getByRole("radio", { name: "長者需要照顧" }).check();
+  await p.getByRole("button", { name: "下一步" }).click();
+  // 一頁一題：第 2 步才出現需要清單；瀏覽器「返回」回到第 1 步並保留選擇
+  assert.strictEqual(await p.getByRole("radio", { name: "長者需要照顧" }).count(), 0, "第 2 步不再顯示第 1 題");
+  await p.goBack(); await p.waitForTimeout(200);
+  assert.ok(await p.getByRole("radio", { name: "長者需要照顧" }).isChecked(), "返回第 1 步要保留選擇");
+  await p.getByRole("button", { name: "下一步" }).click();
   await p.getByRole("checkbox", { name: "個人照顧" }).check();
+  await p.getByRole("button", { name: "下一步" }).click();
   await p.getByRole("radio", { name: "自費" }).check();
   await p.getByRole("button", { name: "查看結果" }).click();
   await p.waitForSelector("[role=main] h2");
@@ -138,12 +145,26 @@ const shots = process.argv[2];
 
   // 其他範疇：揀康復服務只顯示康復服務，並有真人聯絡途徑
   await open("need.html");
-  await p.getByRole("radio", { name: "康復服務" }).check();
+  await p.getByRole("radio", { name: "殘疾或精神健康" }).check();
+  await p.getByRole("button", { name: "下一步" }).click();
   await p.getByRole("checkbox", { name: "未清楚" }).check();
+  await p.getByRole("button", { name: "下一步" }).click();
   await p.getByRole("button", { name: "查看結果" }).click();
   await p.waitForSelector("[role=main] h2");
   const rehab = await h2s();
   assert.ok(rehab.includes("康復服務中央轉介系統") && !rehab.includes("家居支援服務"), rehab.join());
+  // 冇自費服務的範疇：第 2 步直接查看結果，不問資助或自費
+  await open("need.html");
+  await p.getByRole("radio", { name: "讀書及學費" }).check();
+  await p.getByRole("button", { name: "下一步" }).click();
+  await p.getByRole("checkbox", { name: /中小學書簿/ }).check();
+  await p.getByRole("button", { name: "查看結果" }).click();
+  await p.waitForSelector("[role=main] h2");
+  assert.ok((await h2s()).includes("學校書簿津貼、學生車船津貼及上網費津貼"), "教育範疇結果");
+  assert.ok(!new URL(p.url()).searchParams.get("fund"), "冇自費服務的範疇不帶 fund");
+  // 危機需要：結果頁頂部顯示 24 小時熱線
+  await open("results.html?field=family&need=family-abuse");
+  assert.ok(await p.locator('[role=main] a[href="tel:18288"]').first().isVisible(), "家暴結果要即時顯示熱線");
   await open("results.html?field=socsec&need=socsec-living");
   assert.ok((await h2s()).includes("高齡津貼／長者生活津貼"), "社會保障結果包括高齡津貼");
 

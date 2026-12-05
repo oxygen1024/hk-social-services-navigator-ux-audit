@@ -1,48 +1,113 @@
-import {useState} from 'react';
-import {VStack} from '@astryxdesign/core/Layout';
+import {useEffect, useRef, useState} from 'react';
+import {VStack, HStack} from '@astryxdesign/core/Layout';
 import {Text, Heading} from '@astryxdesign/core/Text';
 import {Button} from '@astryxdesign/core/Button';
 import {Link} from '@astryxdesign/core/Link';
+import {Banner} from '@astryxdesign/core/Banner';
 import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
 import {RadioList, RadioListItem} from '@astryxdesign/core/RadioList';
-import {Page} from '../ui';
-import {FIELDS, FIELD_BY_ID, NEEDS_BY_FIELD} from '../catalog.js';
+import {Page, Calls} from '../ui';
+import {FIELDS, FIELD_BY_ID, NEEDS_BY_FIELD, SERVICES} from '../catalog.js';
 
+// 第一題用生活用語，不要求使用者先認識服務範疇名稱。次序：照顧對象，然後生活範疇。
+const SITUATIONS: [string, string, string][] = [
+  ['elderly', '長者需要照顧', '日常起居、送飯、日間照顧、暫託、院舍'],
+  ['rehab', '殘疾或精神健康', '學前訓練、日間照顧、就業、住宿、照顧者支援'],
+  ['youth', '兒童及青少年', '成長及情緒、課餘託管、外展、戒毒'],
+  ['family', '家庭危機或兒童保護', '家庭暴力、兒童無人照顧、情緒困擾'],
+  ['socsec', '生活費不夠', '綜援、傷殘津貼、緊急援助'],
+  ['edu', '讀書及學費', '書簿、車船、上網費、學費、進修'],
+  ['health', '看病及醫療開支', '醫療費、藥費、牙科、精神健康'],
+  ['housing', '住屋', '公屋、租金、過渡性房屋'],
+  ['work', '工作及收入', '在職津貼、培訓、找工作'],
+  ['support', '其他困難', '露宿、食物、法律、交通費'],
+];
+// 新增範疇時如未加入上表，仍以範疇名稱顯示
+const OPTIONS = [...SITUATIONS, ...FIELDS.filter((f: any) => !SITUATIONS.some(([id]) => id === f.id)).map((f: any) => [f.id, f.label, f.intro] as [string, string, string])];
 const FUNDS = [['both', '兩者都想查看'], ['sub', '資助'], ['self', '自費'], ['unsure', '未清楚']];
+// 只有設自費服務的範疇才問資助或自費
+const hasSelfPay = (field: string) => SERVICES.some((s: any) => s.field === field && s.fund.startsWith('自費'));
 
 export default function Need() {
   const q = new URLSearchParams(location.search);
-  const [field, setField] = useState(FIELD_BY_ID[q.get('field') || ''] ? q.get('field')! : '');
-  const [missing, setMissing] = useState(false);
-  const needsHere = NEEDS_BY_FIELD[field] || {};
+  const initialField = FIELD_BY_ID[q.get('field') || ''] ? q.get('field')! : '';
+  const [field, setField] = useState(initialField);
   const [needs, setNeeds] = useState<string[]>(q.getAll('need'));
   const [fund, setFund] = useState(q.get('fund') || 'both');
+  const [missing, setMissing] = useState(false);
+  // 由「修改答案」返回時，直接回到第 2 步並保留選擇
+  const [step, setStepState] = useState(initialField ? 2 : 1);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+
+  const needsHere = NEEDS_BY_FIELD[field] || {};
   const chosen = needs.filter(n => needsHere[n]);
-  const go = () => {
-    if (!field) { setMissing(true); return; }
+  const total = field && hasSelfPay(field) ? 3 : 2;
+
+  // 每一步記入瀏覽器歷史，按「返回」會回到上一步而不是離開問卷
+  useEffect(() => {
+    history.replaceState({step}, '');
+    const back = (e: PopStateEvent) => { moved.current = true; setStepState(e.state?.step || 1); };
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, []);
+  useEffect(() => {
+    heading.current?.setAttribute('tabindex', '-1');
+    if (moved.current) heading.current?.focus();
+  }, [step]);
+  const setStep = (n: number) => { moved.current = true; history.pushState({step: n}, ''); setStepState(n); scrollTo(0, 0); };
+
+  const results = (withNeeds = true) => {
     const p = new URLSearchParams({field});
-    chosen.forEach(n => p.append('need', n));
-    p.set('fund', fund);
+    if (withNeeds) chosen.forEach(n => p.append('need', n));
+    if (total === 3) p.set('fund', fund);
     location.href = `results.html?${p}`;
   };
+  const next1 = () => field ? setStep(2) : setMissing(true);
+  const next2 = () => total === 3 ? setStep(3) : results();
+
+  const titles = ['你想為哪方面尋找支援？', '需要哪方面的協助？', '想查看資助還是自費服務？'];
   return (
-    <Page current="need.html" title="需要哪方面的協助？">
-      <Link href="index.html">返回首頁</Link>
-      <Heading level={1}>需要哪方面的協助？</Heading>
-      <VStack gap={6}>
-        <section className="question-panel"><RadioList label="為誰尋找服務？" value={field} onChange={v => { setField(v); setMissing(false); }} isRequired
-          status={missing ? {type: 'error', message: '請先選擇服務對象'} : undefined}>
-          {FIELDS.map((f: any) => <RadioListItem key={f.id} value={f.id} label={f.label} description={f.intro} />)}
+    <Page current="need.html" title={titles[step - 1]}>
+      {step === 1 ? <Link href="index.html">返回首頁</Link> : <Link href="#" onClick={e => { e.preventDefault(); history.back(); }}>返回上一步</Link>}
+      <VStack gap={2}>
+        <Text color="secondary">{step === 1 ? '第 1 步' : `第 ${step} 步（共 ${total} 步）`}</Text>
+        <Heading level={1} ref={heading}>{titles[step - 1]}</Heading>
+      </VStack>
+
+      {step === 1 && <VStack gap={4}>
+        <Text>不用知道服務名稱。選擇最接近的情況，下一步再選具體需要。</Text>
+        <section className="question-panel">{/* Astryx RadioList 在未有選擇（value 為空字串）時，會把點擊的焦點轉到第一項，令手機上捲動後的第一下點擊失效；
+            未選擇時改用不對應任何選項的值，避開這個轉移。 */}
+        <RadioList label="選擇一項" value={field || 'none'} isRequired
+          onChange={v => { if (v !== 'none') { setField(v); setMissing(false); } }}
+          status={missing ? {type: 'error', message: '請先選擇一項'} : undefined}>
+          {OPTIONS.map(([id, label, eg]) => <RadioListItem key={id} value={id} label={label} description={eg} />)}
         </RadioList></section>
-        {field && <section className="question-panel"><CheckboxList label="需要的協助" description="可選多項。略過此題會顯示整個範疇；選「未清楚」會先列出可協助你的服務。" value={chosen} onChange={setNeeds} hasDividers>
+        <HStack gap={2} className="hero-action"><Button label="下一步" variant="primary" size="lg" onClick={next1} /></HStack>
+        <Text type="supporting" color="secondary">有即時危險，請致電 999。情緒困擾可致電「情緒通」18111（24 小時）。</Text>
+      </VStack>}
+
+      {step === 2 && <VStack gap={4}>
+        <Text>你選擇了：<Text weight="bold">{FIELD_BY_ID[field]?.label}</Text>。可選多於一項；不肯定可選「未清楚」。</Text>
+        {field === 'family' && <Banner status="error" title="有即時危險？" collapsible={false}>
+          <Calls items={[['報警或召喚救護車', '999', ''], ['向晴熱線（家庭危機，24 小時）', '18288', ''], ['芷若園（性暴力及家庭暴力，24 小時）', '18281', ''], ['「情緒通」精神健康支援（24 小時）', '18111', '']]} />
+        </Banner>}
+        <section className="question-panel"><CheckboxList label="需要的協助" value={chosen} onChange={setNeeds} hasDividers>
           {Object.entries(needsHere).map(([k, v]: any) => <CheckboxListItem key={k} value={k} label={v.label} description={v.eg} />)}
-        </CheckboxList></section>}
-        <section className="question-panel"><RadioList label="想查看資助還是自費服務？" value={fund} onChange={setFund}>
+        </CheckboxList></section>
+        <HStack gap={2} wrap="wrap" className="hero-action"><Button label={total === 3 ? '下一步' : '查看結果'} variant="primary" size="lg" onClick={next2} /></HStack>
+        <Link href="#" hasUnderline onClick={e => { e.preventDefault(); results(false); }}>略過此題，查看整個範疇的服務</Link>
+      </VStack>}
+
+      {step === 3 && <VStack gap={4}>
+        <section className="question-panel"><RadioList label="資助或自費" value={fund} onChange={setFund}>
           {FUNDS.map(([v, l]) => <RadioListItem key={v} value={v} label={l} />)}
         </RadioList></section>
-        <Button label="查看結果" variant="primary" size="lg" onClick={go} />
-        <Text type="supporting" color="secondary">毋須填寫姓名、身份證或病歷。答案只用作篩選顯示的服務。</Text>
-      </VStack>
+        <HStack gap={2} className="hero-action"><Button label="查看結果" variant="primary" size="lg" onClick={() => results()} /></HStack>
+      </VStack>}
+
+      <Text type="supporting" color="secondary">毋須填寫姓名、身份證或病歷。答案只用作篩選顯示的服務。</Text>
     </Page>
   );
 }

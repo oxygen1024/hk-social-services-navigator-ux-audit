@@ -70,8 +70,9 @@
 }
 @media(prefers-reduced-motion:no-preference) { .care-group summary::after { transition:transform 140ms ease-out; } .care-group[open] .drop-list { animation:care-enter 140ms ease-out; } }
 
-.hero-action > a { min-height: 2.75rem; padding-inline: 1.25rem; font-weight: 700; }
-@media (max-width: 40rem) { .hero-action { align-self: stretch; } .hero-action > a { width: 100%; justify-content: center; } }
+/* 主要行動掣：最少 44px 高，手機全闊（主頁及按需要找服務） */
+.hero-action > :is(a, button) { min-height: 2.75rem; padding-inline: 1.25rem; font-weight: 700; }
+@media (max-width: 40rem) { .hero-action { align-self: stretch; } .hero-action > :is(a, button) { width: 100%; justify-content: center; } }
 
 .home-search {
   display: grid;
