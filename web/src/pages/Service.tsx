@@ -8,8 +8,6 @@ import {Stepper, Step} from '@astryxdesign/core/Stepper';
 import {Table} from '@astryxdesign/core/Table';
 import {canonicalId, contentLink, serviceUrl} from '../paths.js';
 import {serviceChecked} from '../reviews.js';
-import {Icon} from '@astryxdesign/core/Icon';
-import {CheckIcon} from '@heroicons/react/24/outline';
 import {Page, Calls, Tags, DataTable, useTerms, termsIn, VideoCard} from '../ui';
 import {ServiceDiagram} from '../diagrams';
 import {SaveButton, useDistrict, DistrictSelector, UnitList} from '../features';
@@ -94,7 +92,6 @@ export default function Service() {
         {s.contactJump && <Link href="#service-contacts" hasUnderline>{s.contactJump}</Link>}
         <HStack gap={2} wrap="wrap"><SaveButton id={s.id} name={s.name} /><Button label="資料有誤回報" variant="ghost" onClick={report} /></HStack>
         <nav className="section-index" aria-label="本頁目錄">{sections.map((label, i) => <a key={label} href={'#'+anchors[i]}>{label}</a>)}</nav>
-        <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} note={`內容以下方文字及${s.org || '社署'}資料為準。`} />
       </VStack>
 
       <Card padding={5} variant="green">
@@ -102,8 +99,8 @@ export default function Service() {
           <Heading level={2} id="eligibility">門檻：誰可以使用？</Heading>
           <Text>{s.rule}</Text>
           {s.compareTable && <><DataTable rows={s.compareTable} rich={rich} /><Text>兩種津貼均須符合：</Text></>}
-          <List hasDividers edge="flush">
-            {(s.whoBoth || s.who).map((w: string) => <ListItem key={w} startContent={<Icon icon={CheckIcon} color="success" />} label={<Text>{rich(w)}</Text>} />)}
+          <List listStyle="disc">
+            {(s.whoBoth || s.who).map((w: string) => <ListItem key={w} label={<Text>{rich(w)}</Text>} />)}
           </List>
           {s.eligibilityTable && <DataTable rows={s.eligibilityTable} rich={rich} />}
           {s.free && <><Heading level={3}>須留意</Heading>{bullets(s.free)}</>}
@@ -111,9 +108,10 @@ export default function Service() {
         </VStack>
       </Card>
 
+      <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} note={`內容以下方文字及${s.org || '社署'}資料為準。`} />
+
       <Block id="examples" title="這項服務適合哪些人士？">
         <Text>例如以下情況：</Text>
-        <Text type="supporting" color="secondary">（僅供參考，並非資格判斷）</Text>
         {bullets(s.forWhom)}
       </Block>
 

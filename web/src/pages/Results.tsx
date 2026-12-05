@@ -7,14 +7,14 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {Page, Calls, Tags, useTerms} from '../ui';
 import {SaveButton} from '../features';
 import {TRIAGE} from '../triage.js';
-import {CATEGORIES, NEEDS, NEEDS_BY_FIELD, SERVICES, CENTRE_LIST, ENTRY, FIELD_BY_ID, fieldUrl, serviceUrl} from '../catalog.js';
+import {CATEGORIES, NEEDS, NEEDS_BY_FIELD, SERVICES, ENTRY, FIELD_BY_ID, TERMS, fieldUrl, serviceUrl} from '../catalog.js';
 
 // 沒有專屬電話的服務，以 182 183 作最後一步（社署頁面：提供資訊、諮詢及轉介）
 const FALLBACK = [['不知道應聯絡誰？照顧者支援專線，24 小時由社工接聽', '182183', '']];
 const FALLBACK_OTHER = [['不知道應聯絡誰？社署熱線，可查詢福利服務及轉介', '23432255', '']];
 // 危機需要：結果頁頂部即時顯示 24 小時熱線（號碼見社署「支援虐兒、虐待配偶／同居情侶及性暴力受害人服務」及陪我講網站）
 const CRISIS = ['family-abuse', 'family-sexual', 'family-shelter', 'family-emotion'];
-const FUND = {both: '資助和自費都想查看', sub: '資助', self: '自費', unsure: '未清楚'} as Record<string, string>;
+const FUND = {both: '資助和自費都想查看', sub: '資助', self: '自費', unsure: '不清楚'} as Record<string, string>;
 
 export default function Results() {
   const q = new URLSearchParams(location.search);
@@ -49,7 +49,7 @@ export default function Results() {
     return {s, matched, tri, score: matched.length * 2 + (tri?.fit || 0) * 3};
   // 分流題只重排已配對需要的服務；額外加入的只限「先向社工查詢」類入口（例如長者中心、統一評估）
   }).filter(h => !picked.length || h.matched.length || h.s.id === entry || (h.tri?.fit === 1 && /entry$/.test(h.s.cat)));
-  // 必定保留真人聯絡途徑（各範疇的「未清楚」入口）
+  // 必定保留真人聯絡途徑（各範疇的「不清楚」入口）
   if (entry && !ranked.some(h => h.s.id === entry)) ranked.push({s: SERVICES.find((s: any) => s.id === entry), matched: [], tri: null, score: 0});
   ranked.sort((a, b) => +(a.tri?.fit === -1) - +(b.tri?.fit === -1)
     || (fund === 'self' ? +(b.s.fund === '自費') - +(a.s.fund === '自費') : 0)
@@ -63,14 +63,15 @@ export default function Results() {
     const parts: string[] = [];
     if (h.matched.length) parts.push(`你選了「${h.matched.map((n: string) => NEEDS[n]?.label).join('」「')}」`);
     if (h.tri?.fit === 1) parts.push(h.tri.note);
-    if (!parts.length) parts.push(s.id === entry ? '未清楚從何開始時，可先由這裏的社工了解需要' : `屬於「${FIELD_BY_ID[field].label}」範疇`);
+    if (!parts.length) parts.push(s.id === entry ? '不清楚從何開始時，可先由這裏的社工了解需要' : `屬於「${FIELD_BY_ID[field].label}」範疇`);
     return parts.join('；');
   };
   const needsAssess = field === 'elderly' && hits.some((s: any) => ['assess', 'light', 'invite'].includes(s.route));
   const detail = (id: string) => `${serviceUrl(id)}?from=${encodeURIComponent(location.search)}`;
   const genericNumber = field === 'elderly' || field === 'rehab' ? '182183' : '23432255';
   const needsGeneralContact = hits.some(s => !s.contacts.length || s.contacts.some(([, number]) => number === genericNumber));
-  const rich = useTerms();
+  // 結果卡不加英文名詞，免得打斷閱讀
+  const rich = useTerms(TERMS.map(([, en]: string[]) => en));
   const showFund = SERVICES.some((s: any) => s.field === field && s.fund.startsWith('自費'));
   const crisis = picked.some(n => CRISIS.includes(n));
 
@@ -80,9 +81,8 @@ export default function Results() {
             <VStack gap={3}>
               <VStack gap={1}>
                 <Heading level={2}><Link href={detail(s.id)} hasUnderline type="inherit">{s.name}</Link></Heading>
-                <Text color="secondary" lang="en">{s.en}</Text>
               </VStack>
-              <Text><Text weight="bold">為何可能合適：</Text>{reason(s)}</Text>
+              <Text><Text weight="bold">為何可能合適：</Text>{reason(s)}{s.forWhom?.[0] && <>。例如：{s.forWhom[0]}</>}</Text>
               {why.get(s.id)?.tri?.fit === -1 && <Text color="secondary"><Text weight="bold">須留意：</Text>{why.get(s.id).tri.note}</Text>}
               <Tags s={s} />
               <Text>{rich(s.what)}</Text>
@@ -93,7 +93,7 @@ export default function Results() {
               <HStack gap={2} wrap="wrap">
                 <Button label="了解這項服務" variant="secondary" href={detail(s.id)} />
                 <SaveButton id={s.id} name={s.name} />
-                {s.id === 'centres' && <Button label="就近中心電話（PDF）" variant="ghost" href={CENTRE_LIST} />}
+                {s.id === 'centres' && <Button label="按地區找中心" variant="ghost" href="centres.html" />}
               </HStack>
               {s.contacts.some(([, n]) => n !== genericNumber) && <Calls items={s.contacts.filter(([, n]) => n !== genericNumber)} />}
             </VStack>
@@ -106,18 +106,15 @@ export default function Results() {
 
   return (
     <Page current="need.html" title="可能相關的服務">
-      <Link href={`need.html${location.search}`}>返回問題</Link>
+      <Link href={`need.html${location.search}`}>修改答案</Link>
       <VStack gap={2}>
         <Heading level={1}>可能相關的服務</Heading>
-        <Text>你選擇了：<Text weight="bold">{FIELD_BY_ID[field].label}</Text>；{needs.map(n => NEEDS[n]?.label).join('、') || '未選具體需要'}{showFund && `；${FUND[fund] || ''}`}。<Link href={`need.html${location.search}`} hasUnderline>修改答案</Link></Text>
+        <Text>你選擇了：<Text weight="bold">{FIELD_BY_ID[field].label}</Text>；{needs.map(n => NEEDS[n]?.label).join('、') || '未選具體需要'}{showFund && `；${FUND[fund] || ''}`}。</Text>
         {unknown.length > 0 && <Banner status="warning" title="部分選項未能辨認" collapsible={false}
           description={`這條連結包含網站未能辨認的選項（可能是舊連結）。${picked.length ? '以下只按其餘選項列出服務' : '以下先列出整個範疇的服務'}，請按「修改答案」重新選擇所需協助。`} />}
-        <Text role="status">{!picked.length ? `你只選了範疇，共 ${hits.length} 項服務。` :
-          specific.length ? `共找到 ${hits.length} 項可能相關的服務。` : `你選了「未清楚」，共 ${hits.length} 項可協助你了解需要的服務。`}
-          {hits.length > topCount && `以下先列出最相關的 ${topCount} 項，其餘可按「顯示其餘服務」查看。`}{' '}
-          <Link href={fieldUrl(field)} hasUnderline>瀏覽整個範疇</Link></Text>
-        <Text>按服務名稱或「了解這項服務」，即可查看門檻、適合人士、服務內容、申請步驟及收費。</Text>
-        <Text type="supporting" color="secondary">以下是可能相關的服務，並非資格判斷，須由社工或服務單位核實。</Text>
+        <Text role="status">{!picked.length ? `整個範疇共有 ${hits.length} 項服務` :
+          specific.length ? `找到 ${hits.length} 項可能有用的服務` : `以下 ${hits.length} 項服務可以協助你先了解需要`}{hits.length > topCount ? `，先列出最相關的 ${topCount} 項。` : '。'}
+          是否符合資格，最終須由社工或服務單位核實。</Text>
         {field === 'elderly' && fund === 'self' && <Text>本網站暫未收錄自費上門照顧機構。如欲比較自費上門照顧，可先向長者中心社工查詢。</Text>}
       </VStack>
 
@@ -126,8 +123,9 @@ export default function Results() {
         <summary>顯示其餘 {hits.length - topCount} 項服務</summary>
         <VStack gap={4}>{hits.slice(topCount).map((s: any, i: number) => card(s, i + topCount))}</VStack>
       </details>}
+      <Link href={fieldUrl(field)} hasUnderline>瀏覽「{FIELD_BY_ID[field].label}」所有服務</Link>
 
-      {needsGeneralContact && <section aria-label="一般查詢"><Heading level={2}>未清楚應聯絡誰？</Heading>
+      {needsGeneralContact && <section aria-label="一般查詢"><Heading level={2}>不清楚應聯絡誰？</Heading>
         <Calls items={genericNumber === '182183' ? FALLBACK : FALLBACK_OTHER} /></section>}
       <Banner status="error" title="有即時危險？" collapsible={false}>
         <Calls items={crisis ? [['報警或召喚救護車', '999', ''], ['向晴熱線（家庭危機，24 小時）', '18288', ''], ['芷若園（性暴力及家庭暴力，24 小時）', '18281', ''], ['「情緒通」精神健康支援（24 小時）', '18111', '']] : [['報警或召喚救護車', '999', '']]} />

@@ -5,7 +5,7 @@ const CHECKED = "2026-11-27";
 export const FIELD = {
   id: "work",
   label: "就業及培訓",
-  intro: "在職低收入家庭津貼、再培訓課程，以及青年、中高齡人士和殘疾人士的就業支援。",
+  intro: "收入不夠應付家庭開支、想進修轉行，或想找工作，這裏有在職家庭津貼、再培訓及就業支援。",
 };
 
 export const CATEGORIES = [
@@ -19,7 +19,7 @@ export const NEEDS = {
   "work-youth": { label: "青年找工作", eg: "15 至 29 歲，想找實習或第一份工" },
   "work-older": { label: "40 歲以上失業", eg: "中年失業、退休後想再工作" },
   "work-disab": { label: "殘疾人士找工作", eg: "精神病康復者、自閉症、肢體傷殘人士求職" },
-  "work-unsure": { label: "未清楚", eg: "不知道有哪些就業支援" },
+  "work-unsure": { label: "不清楚", eg: "不知道有哪些就業支援" },
 };
 
 export const SERVICES = [

@@ -7,7 +7,7 @@ const CRS_STEP = ["經社工轉介", "由社工或康復服務單位的工作人
 export const FIELD = {
   id: "rehab",
   label: "康復服務",
-  intro: "為殘疾人士、精神復元人士及其照顧者提供學前康復、日間及職業訓練、社區支援和住宿照顧服務。",
+  intro: "家人有殘疾或正在精神復元：由幼兒訓練、日間及職業訓練、社區支援到住宿服務，以及照顧者支援，都在這裏。",
 };
 
 export const CATEGORIES = [
@@ -25,7 +25,7 @@ export const NEEDS = {
   "rehab-living": { label: "社區生活及社交", eg: "生活技能、社交康樂活動" },
   "rehab-carer": { label: "照顧者需要支援", eg: "照顧壓力大、需要諮詢或暫託" },
   "rehab-resid": { label: "考慮住宿服務", eg: "家中難以繼續照顧" },
-  "rehab-unsure": { label: "未清楚", eg: "不知如何描述" },
+  "rehab-unsure": { label: "不清楚", eg: "不知如何描述" },
 };
 
 export const SERVICES = [

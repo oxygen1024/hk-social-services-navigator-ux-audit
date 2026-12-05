@@ -137,7 +137,7 @@ const shots = process.argv[2];
   await p.getByRole("button", { name: "下一步" }).click();
   await p.getByRole("checkbox", { name: "個人照顧" }).check();
   await p.getByRole("button", { name: "下一步" }).click();
-  await p.getByRole("radio", { name: "自費" }).check();
+  await p.getByRole("radio", { name: "自費", exact: true }).check();
   await p.getByRole("button", { name: "查看結果" }).click();
   await p.waitForSelector("[role=main] h2");
   const titles = await h2s();
@@ -162,7 +162,7 @@ const shots = process.argv[2];
   await open("need.html");
   await p.getByRole("radio", { name: "殘疾或精神健康" }).check();
   await p.getByRole("button", { name: "下一步" }).click();
-  await p.getByRole("checkbox", { name: "未清楚" }).check();
+  await p.getByRole("checkbox", { name: "不清楚" }).check();
   await p.getByRole("button", { name: "下一步" }).click();
   await p.getByRole("button", { name: "查看結果" }).click();
   await p.waitForSelector("[role=main] h2");
@@ -217,7 +217,7 @@ const shots = process.argv[2];
   assert.ok(await p.getByText(/深水埗區：\d+ 間中心/).isVisible(), "地區中心名單");
   assert.ok((await p.locator('[role=main] a[href^="tel:2"]').count()) >= 10, "中心電話可撳");
   // 篩選：自費只顯示自費服務
-  await p.getByRole("radio", { name: "自費" }).click();
+  await p.getByRole("radio", { name: "自費", exact: true }).click();
   const selfIds = await p.$$eval('[role=main] a[href^="service-"]', (as) => [...new Set(as.map((a) => new URL(a.href).pathname.split("/").pop().slice(8, -5)))]);
   assert.ok(selfIds.includes("private-rc") && !selfIds.includes("ccsv"), selfIds.join());
   // 我的清單：收藏兩項 → 計數 → 比較

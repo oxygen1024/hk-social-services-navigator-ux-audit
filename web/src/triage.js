@@ -23,7 +23,7 @@ export const TRIAGE = {
     options: [['yes', '已接受評估'], ['no', '未接受評估'], ['unsure', '不清楚']],
     rank(s, a) {
       if (a === 'yes') {
-        if (s.id === 'assessment') return {fit: -1, note: '你表示長者已接受評估'};
+        if (s.id === 'assessment') return {fit: -1, note: '長者已接受評估，一般毋須再申請；如身體狀況有重大轉變，可請社工安排重新評估'};
         return ASSESS_ROUTES.includes(s.route) ? {fit: 1, note: '長者已接受評估，可向社工了解申請或輪候情況'} : null;
       }
       if (s.id === 'assessment' || s.id === 'centres') return {fit: 1, note: '可先由社工安排評估'};

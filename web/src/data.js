@@ -25,7 +25,7 @@ const NEEDS = {
   money: { label: "生活費及津貼", eg: "高齡津貼、照顧者津貼" },
   transport: { label: "交通費", eg: "乘車優惠、每月車費開支" },
   alone: { label: "獨居或缺乏關顧", eg: "希望有人探訪" },
-  unsure: { label: "未清楚", eg: "不知如何描述" },
+  unsure: { label: "不清楚", eg: "不知如何描述" },
 };
 
 const CATEGORIES = [

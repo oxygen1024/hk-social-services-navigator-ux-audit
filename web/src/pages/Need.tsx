@@ -25,7 +25,7 @@ const SITUATIONS: [string, string, string][] = [
 ];
 // 新增範疇時如未加入上表，仍以範疇名稱顯示
 const OPTIONS = [...SITUATIONS, ...FIELDS.filter((f: any) => !SITUATIONS.some(([id]) => id === f.id)).map((f: any) => [f.id, f.label, f.intro] as [string, string, string])];
-const FUNDS = [['both', '兩者都想查看'], ['sub', '資助'], ['self', '自費'], ['unsure', '未清楚']];
+const FUNDS = [['both', '資助和自費都想查看'], ['sub', '資助'], ['self', '自費'], ['unsure', '不清楚']];
 // 只有設自費服務的範疇才問資助或自費
 const hasSelfPay = (field: string) => SERVICES.some((s: any) => s.field === field && s.fund.startsWith('自費'));
 
@@ -72,7 +72,7 @@ export default function Need() {
   const next1 = () => field ? setStep(2) : setMissing(true);
   const next2 = () => total === 3 ? setStep(3) : results();
 
-  const titles = ['你想為哪方面尋找支援？', '需要哪方面的協助？', '補充資料'];
+  const titles = ['你想為哪方面尋找支援？', '需要哪方面的協助？', askTriage && askFund ? '最後兩個問題' : '最後一個問題'];
   return (
     <Page current="need.html" title={titles[step - 1]}>
       {step === 1 ? <Link href="index.html">返回首頁</Link> : <Link href="#" onClick={e => { e.preventDefault(); history.back(); }}>返回上一步</Link>}
@@ -82,7 +82,7 @@ export default function Need() {
       </VStack>
 
       {step === 1 && <VStack gap={4}>
-        <Text>不用知道服務名稱。選擇最接近的情況，下一步再選具體需要。</Text>
+        <Text>不用知道服務名稱，選最接近的情況就可以，下一步再選具體需要。</Text>
         <section className="question-panel">{/* Astryx RadioList 在未有選擇（value 為空字串）時，會把點擊的焦點轉到第一項，令手機上捲動後的第一下點擊失效；
             未選擇時改用不對應任何選項的值，避開這個轉移。 */}
         <RadioList label="選擇一項" value={field || 'none'} isRequired
@@ -95,7 +95,7 @@ export default function Need() {
       </VStack>}
 
       {step === 2 && <VStack gap={4}>
-        <Text>你選擇了：<Text weight="bold">{FIELD_BY_ID[field]?.label}</Text>。可選多於一項；不肯定可選「未清楚」。</Text>
+        <Text>你選擇了：<Text weight="bold">{FIELD_BY_ID[field]?.label}</Text>。可選多於一項；不肯定可選「不清楚」。</Text>
         <section className="question-panel"><CheckboxList label="需要的協助" value={chosen} onChange={setNeeds} hasDividers>
           {Object.entries(needsHere).map(([k, v]: any) => <CheckboxListItem key={k} value={k} label={v.label} description={v.eg} />)}
         </CheckboxList></section>
@@ -107,7 +107,7 @@ export default function Need() {
       </VStack>}
 
       {step === 3 && <VStack gap={4}>
-        <Text>以下答案只用作排列結果，不肯定可選「不清楚」。</Text>
+        <Text>答案只用來把較合適的服務排前，不肯定可選「不清楚」。</Text>
         {askTriage && <section className="question-panel"><RadioList label={TRIAGE[field].question} value={triage} onChange={setTriage}>
           {TRIAGE[field].options.map(([v, l]: string[]) => <RadioListItem key={v} value={v} label={l} />)}
         </RadioList></section>}

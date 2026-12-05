@@ -51,7 +51,7 @@ export function UnitList({district, kinds}: {district: string | null; kinds?: st
       {origin && <button type="button" onClick={()=>{setOrigin(null);setLocationStatus('已取消距離排序。');}}>取消定位</button>}
       {units.length > 0 && <button type="button" aria-expanded={showMap} onClick={()=>setShowMap(!showMap)}>{showMap ? '收起地圖' : '顯示地圖'}</button>}
     </section>
-    <p role="status">{locationStatus || '可選擇地區或直接輸入關鍵字。只有按下定位後，才會要求使用你的位置。'}</p>
+    <p role="status">{locationStatus || (started ? '' : '選擇地區，或輸入屋邨、街道名稱，下面就會列出中心的地址、電話及開放時間。按「用我的位置」時才會使用你的位置。')}</p>
     {started && <>
       <p role="status"><strong>{district || '全港'}：{units.length} 間中心</strong></p>
       {units.length === 0 && <p>未有符合條件的中心。可清除關鍵字、改選地點或中心類型。</p>}

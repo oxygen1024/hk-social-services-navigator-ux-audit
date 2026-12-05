@@ -7,7 +7,7 @@ const SWD_LINE = ["社署熱線", "23432255", ""];
 export const FIELD = {
   id: "support",
   label: "其他支援",
-  intro: "露宿者、更生人士及少數族裔支援，交通費用優惠，法律援助，以及食物援助、戒賭輔導等。",
+  intro: "露宿、更生人士重新適應、少數族裔支援、交通費、法律問題、食物不足及戒賭等其他支援。",
 };
 
 export const CATEGORIES = [
@@ -27,7 +27,7 @@ export const NEEDS = {
   "support-legal": { label: "法律問題", eg: "離婚、欠薪、被控告，需要律師" },
   "support-gambling": { label: "賭博問題", eg: "本人或家人沉迷賭博、欠債" },
   "support-disab": { label: "嚴重殘疾人士護理開支", eg: "領取高額傷殘津貼，在家需要護理用品" },
-  "support-unsure": { label: "未清楚", eg: "不知道可以找哪類支援" },
+  "support-unsure": { label: "不清楚", eg: "不知道可以找哪類支援" },
 };
 
 export const SERVICES = [

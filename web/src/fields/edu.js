@@ -7,7 +7,7 @@ const SFO_GUIDE = "https://www.wfsfaa.gov.hk/sfo/pdf/common/Form/kc/form2627/Gui
 export const FIELD = {
   id: "edu",
   label: "教育及學生資助",
-  intro: "協助有經濟需要的學生及家長支付學費、書簿、車船、上網及進修費用，並介紹學校的學習支援。",
+  intro: "學費、書簿、車船或上網費負擔不來，或想進修，可查看政府的資助及學校的學習支援。",
 };
 
 export const CATEGORIES = [
@@ -25,7 +25,7 @@ export const NEEDS = {
   "edu-exam": { label: "文憑試考試費", eg: "中六學生報考香港中學文憑考試" },
   "edu-sen": { label: "特殊教育需要或非華語學生", eg: "讀寫困難、自閉症、少數族裔學童" },
   "edu-transport": { label: "上學交通費", eg: "學生乘車優惠、車船津貼" },
-  "edu-unsure": { label: "未清楚", eg: "不知道有哪些學生資助" },
+  "edu-unsure": { label: "不清楚", eg: "不知道有哪些學生資助" },
 };
 
 const SFO_LINE = ["學生資助處（中小學及學前資助）", "28022345", ""];

@@ -7,7 +7,7 @@ const HA_LINE = ["房委會熱線", "27122712", ""];
 export const FIELD = {
   id: "housing",
   label: "房屋",
-  intro: "申請公屋、公屋租金援助，以及輪候公屋期間的簡約公屋及過渡性房屋。",
+  intro: "想申請公屋、交租有困難，或輪候公屋期間需要暫時居所，可由這裏開始。",
 };
 
 export const CATEGORIES = [
@@ -19,7 +19,7 @@ export const NEEDS = {
   "housing-apply": { label: "想申請公屋", eg: "租金太貴、居住環境擠迫" },
   "housing-rent": { label: "公屋租金負擔不起", eg: "失業或收入減少，未能交租" },
   "housing-wait": { label: "輪候公屋期間居住環境惡劣", eg: "住劏房、已輪候多年" },
-  "housing-unsure": { label: "未清楚", eg: "不知道有哪些房屋選擇" },
+  "housing-unsure": { label: "不清楚", eg: "不知道有哪些房屋選擇" },
 };
 
 export const SERVICES = [

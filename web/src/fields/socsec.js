@@ -5,7 +5,7 @@ const ST = "https://www.swd.gov.hk/storage/asset/section";
 export const FIELD = {
   id: "socsec",
   label: "社會保障",
-  intro: "社署推行毋須供款的社會保障制度，以經濟或物質援助有經濟困難、嚴重殘疾、因暴力罪行或交通意外傷亡，以及遇上災難的人士。",
+  intro: "收入不足以應付生活、因嚴重殘疾需要經濟支援，或因暴力罪行、交通意外受傷及遇上災難，可查看社署的援助。",
 };
 
 export const CATEGORIES = [
@@ -21,7 +21,7 @@ export const NEEDS = {
   "socsec-violence": { label: "因暴力罪行受傷", eg: "遇襲受傷，或家人因罪案身亡" },
   "socsec-traffic": { label: "因交通意外受傷", eg: "被車撞倒受傷，或家人因交通意外身亡" },
   "socsec-disaster": { label: "遇上火災或天災", eg: "家居遭火災、水災、山泥傾瀉，或樓宇被封閉" },
-  "socsec-unsure": { label: "未清楚", eg: "不知如何描述" },
+  "socsec-unsure": { label: "不清楚", eg: "不知如何描述" },
 };
 
 export const SERVICES = [

@@ -6,7 +6,7 @@ const SWD_LINE = ["社署熱線", "23432255", ""];
 export const FIELD = {
   id: "health",
   label: "醫療及健康",
-  intro: "公立醫療費用減免、昂貴藥物資助、醫務社工、長者醫療券、精神健康及牙科服務。",
+  intro: "看病、買藥、補牙或精神健康方面的開支和支援，包括醫療費用減免、藥物資助、長者醫療券及醫務社工。",
 };
 
 export const CATEGORIES = [
@@ -22,7 +22,7 @@ export const NEEDS = {
   "health-mental": { label: "精神健康", eg: "懷疑思覺失調、精神病康復者需要支援" },
   "health-elder": { label: "長者看醫生及健康檢查", eg: "長者想用醫療券、做身體檢查" },
   "health-dental": { label: "牙痛或需要脫牙、補牙", eg: "經濟困難，看不起私家牙醫" },
-  "health-unsure": { label: "未清楚", eg: "不知道醫療方面有哪些支援" },
+  "health-unsure": { label: "不清楚", eg: "不知道醫療方面有哪些支援" },
 };
 
 export const SERVICES = [

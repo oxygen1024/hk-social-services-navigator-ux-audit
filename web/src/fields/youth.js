@@ -7,7 +7,7 @@ const CHECKED = "2026-11-24";
 export const FIELD = {
   id: "youth",
   label: "青少年福利服務",
-  intro: "為處於不利環境及／或邊緣青少年提供適時支援，以協助他們健康成長。",
+  intro: "孩子或青少年在成長、情緒、學業或交友上遇到困難，或放學後無人照顧，可由這裏開始。",
 };
 
 export const CATEGORIES = [
@@ -24,7 +24,7 @@ export const NEEDS = {
   "youth-talk": { label: "想找人傾訴", eg: "成長危機、需要即時支援" },
   "youth-care": { label: "放學後無人照顧", eg: "家長上班或正在找工作" },
   "youth-drug": { label: "吸毒問題", eg: "本人或家人吸食毒品" },
-  "youth-unsure": { label: "未清楚", eg: "不知如何描述" },
+  "youth-unsure": { label: "不清楚", eg: "不知如何描述" },
 };
 
 export const SERVICES = [

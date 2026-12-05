@@ -8,7 +8,7 @@ const IFSC = "service.html?id=youth-ifs";
 export const FIELD = {
   id: "family",
   label: "家庭、兒童及危機支援",
-  intro: "保護兒童及受家庭暴力影響的人士，提供寄養、住宿照顧、領養及幼兒照顧，並列出 24 小時危機及情緒支援熱線。",
+  intro: "家中出現暴力、兒童暫時無人照顧，或需要寄養、領養及幼兒照顧，這裏列出可求助的服務及 24 小時熱線。",
 };
 
 export const CATEGORIES = [
@@ -25,7 +25,7 @@ export const NEEDS = {
   "family-childcare": { label: "幼兒日間照顧", eg: "家長上班，需要幼兒中心" },
   "family-adopt": { label: "領養或成為寄養家長", eg: "想了解領養及寄養" },
   "family-emotion": { label: "情緒困擾或自殺念頭", eg: "情緒低落、想結束生命、擔心家人" },
-  "family-unsure": { label: "未清楚", eg: "家庭出現危機，不知道找誰" },
+  "family-unsure": { label: "不清楚", eg: "家庭出現危機，不知道找誰" },
 };
 
 export const SERVICES = [

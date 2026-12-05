@@ -24,7 +24,7 @@ const extend = (base, more) => ({
 export {CHECKED, CENTRE_LIST, ROUTES} from './data.js';
 
 const elderly = {
-  FIELD: {id: 'elderly', label: '長者服務', intro: '為長者提供的社區支援、居家及日間照顧、院舍照顧及照顧者支援。'},
+  FIELD: {id: 'elderly', label: '長者服務', intro: '長者日常起居開始需要人協助、家人照顧感到吃力，或想了解日間照顧和院舍，可由這裏開始。'},
   CATEGORIES: elderlyData.CATEGORIES,
   NEEDS: elderlyData.NEEDS,
   SERVICES: elderlyData.SERVICES,
@@ -50,7 +50,7 @@ export const SERVICES = allServices.filter(s => s !== carerSupport).map(s => s.i
   forWhom: [...s.forWhom, ...carerSupport.forWhom], checked: carerSupport.checked,
 } : s);
 const isUnsure = n => n === 'unsure' || n.endsWith('-unsure');
-// 每個範疇必定保留的真人聯絡途徑：標有「未清楚」需要的第一項服務
+// 每個範疇必定保留的真人聯絡途徑：標有「不清楚」需要的第一項服務
 export const ENTRY = Object.fromEntries(FIELDS.map(f => [f.id, SERVICES.find(s => s.field === f.id && s.needs.some(isUnsure))?.id]));
 
 // 名詞英文：長者範疇原有詞彙 + 其他範疇服務的英文名稱縮寫（如有）
