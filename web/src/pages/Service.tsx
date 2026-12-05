@@ -11,6 +11,7 @@ import {serviceChecked} from '../reviews.js';
 import {Icon} from '@astryxdesign/core/Icon';
 import {CheckIcon} from '@heroicons/react/24/outline';
 import {Page, Calls, Tags, DataTable, useTerms, termsIn, VideoCard} from '../ui';
+import {ServiceDiagram} from '../diagrams';
 import {SaveButton, useDistrict, DistrictSelector, UnitList} from '../features';
 import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, fieldUrl} from '../catalog.js';
 
@@ -127,6 +128,7 @@ export default function Service() {
       </Block>
 
       <Block id="apply" title="如何申請">
+        <ServiceDiagram id={s.id} />
         <Stepper activeStep={-1} orientation="vertical" label="申請步驟">
           {s.steps.map(([t, d]: string[], i: number) => <Step key={i} step={i} label={t} indicator="number"><Text>{rich(d)}</Text></Step>)}
         </Stepper>

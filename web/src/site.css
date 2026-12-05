@@ -246,3 +246,29 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 /* 結果頁：其餘服務摺埋 */
 .more-results > summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; color: var(--color-accent); font-weight: 700; text-decoration: underline; }
 .more-results[open] > summary { margin-bottom: 1rem; }
+
+/* 流程圖：社區照顧用藍色、院舍照顧用赭色，與網站主色分開 */
+.dg-figure { margin: 0; display: grid; gap: .5rem; }
+.dg-scroll { overflow-x: auto; }
+.dg { display: block; width: 100%; min-width: 320px; max-width: 26rem; height: auto; font-family: inherit;
+  --dg-ink: var(--color-text-primary); --dg-muted: var(--color-text-secondary); --dg-paper: var(--color-background-surface);
+  --dg-rule: var(--color-border-emphasized); --dg-step: light-dark(#f3f5f7, #22262b);
+  --dg-com: light-dark(#1c5a8a, #8cc3ec); --dg-com-bg: light-dark(#eaf2f9, #14283a);
+  --dg-res: light-dark(#97401a, #efa57e); --dg-res-bg: light-dark(#fbf0e9, #3a2318); }
+.dg text { fill: var(--dg-ink); }
+.dg-box rect { fill: var(--dg-step); stroke: var(--dg-rule); stroke-width: 1; }
+.dg-focal rect { fill: var(--dg-ink); stroke: var(--dg-ink); }
+.dg-focal text { fill: var(--dg-paper); }
+.dg-com rect { fill: var(--dg-com-bg); stroke: var(--dg-com); stroke-width: 1.2; }
+.dg-com .dg-title { fill: var(--dg-com); }
+.dg-res rect { fill: var(--dg-res-bg); stroke: var(--dg-res); stroke-width: 1.2; }
+.dg-res .dg-title { fill: var(--dg-res); }
+.dg-none rect { fill: var(--dg-paper); stroke-dasharray: 5 4; }
+.dg-title { font-size: 15px; font-weight: 700; }
+.dg-line { font-size: 13px; }
+.dg .dg-note { font-size: 13px; fill: var(--dg-muted); }
+.dg-who { font-size: 15px; font-weight: 600; }
+.dg .dg-head-label { font-size: 12px; font-weight: 500; fill: var(--dg-muted); }
+.dg-arrow, .dg-spine { stroke: var(--dg-muted); stroke-width: 1.2; fill: none; }
+.dg-head { fill: var(--dg-muted); }
+.dg-figure figcaption { font-size: .9375rem; color: var(--color-text-secondary); }
