@@ -240,3 +240,7 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 /* 「所有服務」頁頂的範疇連結：多欄排列，不佔滿第一屏 */
 .field-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0 1.25rem; }
 .field-links a { display: flex; align-items: center; min-height: 2.75rem; color: var(--color-accent); text-decoration: underline; }
+
+/* 結果頁：其餘服務摺埋 */
+.more-results > summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; color: var(--color-accent); font-weight: 700; text-decoration: underline; }
+.more-results[open] > summary { margin-bottom: 1rem; }

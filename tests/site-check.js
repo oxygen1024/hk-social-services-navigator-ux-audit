@@ -132,7 +132,8 @@ const shots = process.argv[2];
   assert.ok(titles.includes("家居支援服務") && titles.includes("體弱長者家居照顧服務"), titles.join());
   assert.ok(titles.includes("長者地區中心／長者鄰舍中心"), "必定有長者中心社工");
   assert.ok(await p.getByText("暫未收錄自費上門照顧").isVisible());
-  assert.ok(!(await p.textContent("[role=main]")).includes("為何可能合適"), "結果卡不顯示配對原因");
+  assert.ok((await p.textContent("[role=main]")).includes("為何可能合適：你選了「個人照顧」"), "結果卡顯示為何可能合適");
+  assert.ok(await p.locator("details.more-results").count(), "最相關 3 項以外的服務摺埋");
   await noOverflow("results.html");
   if (shots) await p.screenshot({ path: `${shots}/320-results.png`, fullPage: true });
   await p.getByRole("link", { name: "了解這項服務" }).first().click();
@@ -160,10 +161,17 @@ const shots = process.argv[2];
   await p.getByRole("radio", { name: "讀書及學費" }).check();
   await p.getByRole("button", { name: "下一步" }).click();
   await p.getByRole("checkbox", { name: /中小學書簿/ }).check();
+  await p.getByRole("button", { name: "下一步" }).click();
+  await p.getByRole("radio", { name: "小學或中學" }).check();
   await p.getByRole("button", { name: "查看結果" }).click();
   await p.waitForSelector("[role=main] h2");
   assert.ok((await h2s()).includes("學校書簿津貼、學生車船津貼及上網費津貼"), "教育範疇結果");
   assert.ok(!new URL(p.url()).searchParams.get("fund"), "冇自費服務的範疇不帶 fund");
+  assert.strictEqual(new URL(p.url()).searchParams.get("t"), "school", "分流題答案帶到結果頁");
+  // 分流題：未滿 65 歲，高齡津貼放入摺埋部分並註明原因
+  await open("results.html?field=socsec&need=socsec-living&t=no");
+  assert.ok(await p.locator('details.more-results h2', { hasText: "高齡津貼／長者生活津貼" }).count(), "未滿 65 歲時高齡津貼摺埋");
+  assert.ok((await p.textContent("[role=main]")).includes("須留意：須年滿 65 歲或以上"), "註明不適用原因");
   // 交通費：長者、康復及學生都列出相關優惠
   await open("results.html?field=elderly&need=transport");
   assert.ok((await h2s()).includes("長者及合資格殘疾人士公共交通票價優惠計劃（兩蚊兩折）"), "長者交通費");

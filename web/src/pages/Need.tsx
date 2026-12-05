@@ -8,6 +8,7 @@ import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
 import {RadioList, RadioListItem} from '@astryxdesign/core/RadioList';
 import {Page, Calls} from '../ui';
 import {FIELDS, FIELD_BY_ID, NEEDS_BY_FIELD, SERVICES} from '../catalog.js';
+import {TRIAGE} from '../triage.js';
 
 // 第一題用生活用語，不要求使用者先認識服務範疇名稱。次序：照顧對象，然後生活範疇。
 const SITUATIONS: [string, string, string][] = [
@@ -34,6 +35,7 @@ export default function Need() {
   const [field, setField] = useState(initialField);
   const [needs, setNeeds] = useState<string[]>(q.getAll('need'));
   const [fund, setFund] = useState(q.get('fund') || 'both');
+  const [triage, setTriage] = useState(q.get('t') || 'unsure');
   const [missing, setMissing] = useState(false);
   // 由「修改答案」返回時，直接回到第 2 步並保留選擇
   const [step, setStepState] = useState(initialField ? 2 : 1);
@@ -42,7 +44,10 @@ export default function Need() {
 
   const needsHere = NEEDS_BY_FIELD[field] || {};
   const chosen = needs.filter(n => needsHere[n]);
-  const total = field && hasSelfPay(field) ? 3 : 2;
+  // 第 3 步「補充資料」：只在有分流題或設自費服務的範疇出現
+  const askTriage = !!TRIAGE[field];
+  const askFund = !!field && hasSelfPay(field);
+  const total = askTriage || askFund ? 3 : 2;
 
   // 每一步記入瀏覽器歷史，按「返回」會回到上一步而不是離開問卷
   useEffect(() => {
@@ -60,13 +65,14 @@ export default function Need() {
   const results = (withNeeds = true) => {
     const p = new URLSearchParams({field});
     if (withNeeds) chosen.forEach(n => p.append('need', n));
-    if (total === 3) p.set('fund', fund);
+    if (askFund) p.set('fund', fund);
+    if (askTriage && triage !== 'unsure') p.set('t', triage);
     location.href = `results.html?${p}`;
   };
   const next1 = () => field ? setStep(2) : setMissing(true);
   const next2 = () => total === 3 ? setStep(3) : results();
 
-  const titles = ['你想為哪方面尋找支援？', '需要哪方面的協助？', '想查看資助還是自費服務？'];
+  const titles = ['你想為哪方面尋找支援？', '需要哪方面的協助？', '補充資料'];
   return (
     <Page current="need.html" title={titles[step - 1]}>
       {step === 1 ? <Link href="index.html">返回首頁</Link> : <Link href="#" onClick={e => { e.preventDefault(); history.back(); }}>返回上一步</Link>}
@@ -90,20 +96,24 @@ export default function Need() {
 
       {step === 2 && <VStack gap={4}>
         <Text>你選擇了：<Text weight="bold">{FIELD_BY_ID[field]?.label}</Text>。可選多於一項；不肯定可選「未清楚」。</Text>
-        {field === 'family' && <Banner status="error" title="有即時危險？" collapsible={false}>
-          <Calls items={[['報警或召喚救護車', '999', ''], ['向晴熱線（家庭危機，24 小時）', '18288', ''], ['芷若園（性暴力及家庭暴力，24 小時）', '18281', ''], ['「情緒通」精神健康支援（24 小時）', '18111', '']]} />
-        </Banner>}
         <section className="question-panel"><CheckboxList label="需要的協助" value={chosen} onChange={setNeeds} hasDividers>
           {Object.entries(needsHere).map(([k, v]: any) => <CheckboxListItem key={k} value={k} label={v.label} description={v.eg} />)}
         </CheckboxList></section>
         <HStack gap={2} wrap="wrap" className="hero-action"><Button label={total === 3 ? '下一步' : '查看結果'} variant="primary" size="lg" onClick={next2} /></HStack>
         <Link href="#" hasUnderline onClick={e => { e.preventDefault(); results(false); }}>略過此題，查看整個範疇的服務</Link>
+        {field === 'family' && <Banner status="error" title="有即時危險？" collapsible={false}>
+          <Calls items={[['報警或召喚救護車', '999', ''], ['向晴熱線（家庭危機，24 小時）', '18288', ''], ['芷若園（性暴力及家庭暴力，24 小時）', '18281', ''], ['「情緒通」精神健康支援（24 小時）', '18111', '']]} />
+        </Banner>}
       </VStack>}
 
       {step === 3 && <VStack gap={4}>
-        <section className="question-panel"><RadioList label="資助或自費" value={fund} onChange={setFund}>
+        <Text>以下答案只用作排列結果，不肯定可選「不清楚」。</Text>
+        {askTriage && <section className="question-panel"><RadioList label={TRIAGE[field].question} value={triage} onChange={setTriage}>
+          {TRIAGE[field].options.map(([v, l]: string[]) => <RadioListItem key={v} value={v} label={l} />)}
+        </RadioList></section>}
+        {askFund && <section className="question-panel"><RadioList label="想查看資助還是自費服務？" value={fund} onChange={setFund}>
           {FUNDS.map(([v, l]) => <RadioListItem key={v} value={v} label={l} />)}
-        </RadioList></section>
+        </RadioList></section>}
         <HStack gap={2} className="hero-action"><Button label="查看結果" variant="primary" size="lg" onClick={() => results()} /></HStack>
       </VStack>}
 
