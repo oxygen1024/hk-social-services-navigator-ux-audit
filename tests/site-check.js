@@ -80,6 +80,13 @@ const shots = process.argv[2];
   await p.getByLabel("搜尋服務").fill("社區券");
   assert.ok(await p.locator('[role=main] a[href="service-ccsv.html"]').first().isVisible(), "搜尋社區券");
   assert.strictEqual(await p.locator('[role=main] a[href="service-ssa.html"]').count(), 0, "搜尋結果只顯示相關服務");
+  // 日常用語：「送飯」搵到家居支援服務；零結果時有建議
+  await p.getByRole("searchbox", { name: "搜尋服務" }).fill("送飯");
+  assert.ok(await p.locator('[role=main] a[href="service-home-support.html"]').first().isVisible(), "搜尋日常用語送飯");
+  await p.getByRole("searchbox", { name: "搜尋服務" }).fill("老人院");
+  assert.ok(await p.locator('[role=main] a[href="service-subsidised-rc.html"]').first().isVisible(), "搜尋老人院");
+  await p.getByRole("searchbox", { name: "搜尋服務" }).fill("xyzabc");
+  assert.ok(await p.getByText("可以試試").isVisible(), "零結果有建議");
 
   // 每項服務一頁：門檻先行、簡介、流程、電話
   for (const id of ids) {

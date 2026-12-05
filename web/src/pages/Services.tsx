@@ -1,5 +1,6 @@
 import {useLayoutEffect, useState} from 'react';
 import {VStack, HStack} from '@astryxdesign/core/Layout';
+import {Button} from '@astryxdesign/core/Button';
 import {Text, Heading} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
 import {TextInput} from '@astryxdesign/core/TextInput';
@@ -11,6 +12,7 @@ import {Page, Calls, Tags, VideoCard} from '../ui';
 import {SaveButton, useDistrict, DistrictSelector, UnitList, KindSelector} from '../features';
 import {CATEGORIES, SERVICES, FIELDS, ROUTES, fieldUrl, serviceUrl} from '../catalog.js';
 import {VIDEOS} from '../videos.js';
+import {terms, score} from '../search.js';
 
 const norm = (v: string) => v.normalize('NFKC').trim().toLowerCase();
 const isSubsidised = (s: any) => s.fund.startsWith('資助') || s.fund.startsWith('免費') || s.fund === '合資格人士免費' || s.fund === '毋須供款';
@@ -42,10 +44,11 @@ export default function Services() {
   const [district, setDistrict] = useDistrict();
   const [kind, setKind] = useState('all');
   const q = norm(query);
+  const searchTerms = terms(query);
   const cats = Object.fromEntries(CATEGORIES);
   const shown = SERVICES.filter((s: any) =>
     (!field || [s.cat, ...(s.extraCats || [])].some(cat => fieldCats.includes(cat))) &&
-    (!q || [s.name, s.en, ...(s.alias || []), cats[s.cat]].some((v: string) => norm(v || '').includes(q))) &&
+    (!q || score(s, searchTerms) > 0) &&
     (fund === 'all' || (fund === 'sub' ? isSubsidised(s) : isSelfPay(s))) &&
     (!route || s.route === route || s.alsoRoutes?.includes(route)));
   const filtered = q || fund !== 'all' || route;
@@ -69,7 +72,7 @@ export default function Services() {
   const filters = (
     <VStack gap={3}>
         <Heading level={2}>篩選服務</Heading>
-        <TextInput type="search" label="搜尋服務" description="可輸入中文或英文名稱、舊名或類別，例如：社區券、經濟援助" value={query} onChange={setQuery} startIcon="search" hasClear width="100%" />
+        <TextInput type="search" label="搜尋服務" description="可輸入服務名稱或日常用語，例如：社區券、送飯、老人院、交租、搵工" value={query} onChange={setQuery} startIcon="search" hasClear width="100%" />
         <VStack gap={1}>
           <Text weight="bold">資助或自費</Text>
           <SegmentedControl label="資助或自費" value={fund} onChange={setFund}>
@@ -104,7 +107,11 @@ export default function Services() {
       </VStack>
       {!field && !params.get('q') && centreFinder}
       {field ? <details className="field-filters"><summary>篩選及排列服務</summary>{filters}</details> : filters}
-      {filtered && <Text role="status">{shown.length ? `找到 ${shown.length} 項服務` : '未找到相關服務。請試用較短的名稱，或清除搜尋及篩選以瀏覽所有服務。'}</Text>}
+      {filtered && <Text role="status">{shown.length ? `找到 ${shown.length} 項服務` : '未找到相關服務。'}</Text>}
+      {filtered && !shown.length && <VStack gap={2}>
+        <Text>可以試試：用較短的字詞或日常用語（例如「送飯」「睇醫生」「交租」），清除上方的篩選，或改用問答按需要找服務。</Text>
+        <HStack gap={2} wrap="wrap" className="hero-action"><Button label="按需要找服務" variant="primary" size="lg" href="need.html" /></HStack>
+      </VStack>}
       {sort === 'name' ? (
         <List hasDividers edge="flush">
           {[...shown].sort((a: any, b: any) => a.name.localeCompare(b.name, 'zh-HK')).map((s: any) => <ServiceRow key={s.id} s={s} />)}
