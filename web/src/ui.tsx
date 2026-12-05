@@ -212,8 +212,9 @@ export function Page({current, title, children}: {current: string; title?: strin
 // YouTube 短片（私隱加強模式：未按播放前不設追蹤 cookie）。直屏 9:16。
 export function VideoCard({id, heading, title, note}: {id?: string; heading: string; title: string; note: string}) {
   if (!id) return null;
+  // 影片大小為原來的三分之二（播放器 356×633 → 237×422）
   return (
-    <Card padding={3} maxWidth={380}>
+    <Card padding={3} maxWidth={261}>
       <VStack gap={2}>
         <Text weight="bold">{heading}</Text>
         <iframe src={`https://www.youtube-nocookie.com/embed/${id}`} title={title} loading="lazy"
