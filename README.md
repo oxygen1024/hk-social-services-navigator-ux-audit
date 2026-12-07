@@ -1,6 +1,6 @@
 # 社福懶人包
 
-幫家屬、社工同長者由日常需要（例如「沖涼要人幫」）出發，搵到可能相關嘅香港長者服務、仲要核實嘅條件，同埋下一個可以聯絡嘅人。
+由生活需要、關鍵字或服務範疇出發，搵香港社福服務，比較申請條件同收費，再聯絡負責單位。
 
 ## 網站
 
@@ -8,13 +8,13 @@
 
 | 頁面 | 用途 |
 |---|---|
-| `index.html` | 首頁：開始問答、緊急求助電話、不知從何開始時聯絡長者中心 |
+| `index.html` | 首頁提供需要問答、關鍵字搜尋、十個服務範疇及地區中心入口 |
 | `need.html` | 需要問答：選擇所需協助及資助／自費 |
 | `results.html` | 結果：可能相關的服務、門檻、下一步及電話 |
 | `services.html` | 所有服務目錄及搜尋 |
 | `service.html?id=…` | 每項服務一頁：門檻、適合人士、服務內容、申請步驟、收費、聯絡 |
 
-**更新服務資料**：全部在 [`web/src/data.js`](web/src/data.js)，每項均附社署來源網址；修改後請更新核實日期，然後重新建置。
+服務資料分別存放於 [長者資料](web/src/data.js) 及 [其他服務範疇](web/src/fields)。核實日期只在對照官方來源後記錄。
 
 **建置及預覽**
 
@@ -30,6 +30,8 @@ python3 -m http.server 8765 --directory docs
 
 ```bash
 node tests/site-check.js
+node tests/directory-and-previews.js
+node tests/design-journey.js
 ```
 
 **發布**：把建置後的 `docs/` commit 並 push 至 `main`，GitHub Pages 會自動更新。
@@ -43,6 +45,10 @@ node tests/site-check.js
 ```bash
 cd web && npm run check:links
 ```
+
+## 介面設計
+
+這次改版使用 [Impeccable 的 Codex 技能](https://github.com/pbakaus/impeccable/tree/d94baf8aebc4a470f0e81cddcb0795d7bf4b76a8/.agents/skills/impeccable) 檢視實際頁面。技能用於設計及測試，訪客瀏覽時毋須載入。首頁沿用原有資料夾圖標，以一個主要行動、獨立搜尋框及可直接開啟的範疇目錄引導訪客。所有頁面保留字級調校、我的清單、急事求助及站內意見。
 
 ## 研究資料
 

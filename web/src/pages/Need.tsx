@@ -51,7 +51,7 @@ export default function Need() {
 
   // 每一步記入瀏覽器歷史，按「返回」會回到上一步而不是離開問卷
   useEffect(() => {
-    history.replaceState({step}, '');
+    history.replaceState({...history.state, step}, '');
     const back = (e: PopStateEvent) => { moved.current = true; setStepState(e.state?.step || 1); };
     addEventListener('popstate', back);
     return () => removeEventListener('popstate', back);
@@ -60,7 +60,20 @@ export default function Need() {
     heading.current?.setAttribute('tabindex', '-1');
     if (moved.current) heading.current?.focus();
   }, [step]);
-  const setStep = (n: number) => { moved.current = true; history.pushState({step: n}, ''); setStepState(n); scrollTo(0, 0); };
+  const setStep = (n: number) => { moved.current = true; history.pushState({step: n, fromWizard: true}, ''); setStepState(n); scrollTo(0, 0); };
+  const previous = () => {
+    if (history.state?.fromWizard) { history.back(); return; }
+    // An edit link or bookmark can open step 2 without a previous question in history.
+    moved.current = true;
+    history.replaceState({step: 1}, '', 'need.html');
+    setStepState(1);
+    scrollTo(0, 0);
+  };
+  const pickField = (v: string) => {
+    if (v === 'none') return;
+    if (v !== field) { setNeeds([]); setTriage('unsure'); setFund('both'); }
+    setField(v); setMissing(false);
+  };
 
   const results = (withNeeds = true) => {
     const p = new URLSearchParams({field});
@@ -72,21 +85,23 @@ export default function Need() {
   const next1 = () => field ? setStep(2) : setMissing(true);
   const next2 = () => total === 3 ? setStep(3) : results();
 
-  const titles = ['你想為哪方面尋找支援？', '需要哪方面的協助？', askTriage && askFund ? '最後兩個問題' : '最後一個問題'];
+  const titles = ['你想搵邊方面嘅支援？', '你需要邊種幫手？', askTriage && askFund ? '最後兩個問題' : '最後一個問題'];
   return (
     <Page current="need.html" title={titles[step - 1]}>
-      {step === 1 ? <Link href="index.html">返回首頁</Link> : <Link href="#" onClick={e => { e.preventDefault(); history.back(); }}>返回上一步</Link>}
-      <VStack gap={2}>
-        <Text color="secondary">{step === 1 ? '第 1 步' : `第 ${step} 步（共 ${total} 步）`}</Text>
+      <header className="question-heading">
+        {step === 1 ? <Link href="index.html" hasUnderline>返回首頁</Link> : <Link href="need.html" hasUnderline onClick={e => { e.preventDefault(); previous(); }}>返回上一步</Link>}
         <Heading level={1} ref={heading}>{titles[step - 1]}</Heading>
-      </VStack>
+        <p className="step-position">{step === 1 ? '第 1 步' : `第 ${step} 步，共 ${total} 步`}
+          <b>{step === 1 ? '選擇情況' : step === 2 ? '選擇需要' : '補充資料'}</b>
+        </p>
+      </header>
 
       {step === 1 && <VStack gap={4}>
-        <Text>不用知道服務名稱，選最接近的情況就可以，下一步再選具體需要。</Text>
-        <section className="question-panel">{/* Astryx RadioList 在未有選擇（value 為空字串）時，會把點擊的焦點轉到第一項，令手機上捲動後的第一下點擊失效；
+        <Text>先揀一個最接近你嘅情況，下一步可以再揀幾項具體需要。</Text>
+        <section className="question-panel situation-options">{/* Astryx RadioList 在未有選擇（value 為空字串）時，會把點擊的焦點轉到第一項，令手機上捲動後的第一下點擊失效；
             未選擇時改用不對應任何選項的值，避開這個轉移。 */}
         <RadioList label="選擇一項" value={field || 'none'} isRequired
-          onChange={v => { if (v !== 'none') { setField(v); setMissing(false); } }}
+          onChange={pickField}
           status={missing ? {type: 'error', message: '請先選擇一項'} : undefined}>
           {OPTIONS.map(([id, label, eg]) => <RadioListItem key={id} value={id} label={label} description={eg} />)}
         </RadioList></section>

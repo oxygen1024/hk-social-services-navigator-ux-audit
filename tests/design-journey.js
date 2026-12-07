@@ -1,0 +1,80 @@
+// The index, matching flow and service details work without any third-party embeds.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+
+(async () => {
+  const base = new URL(process.env.SITE_BASE || 'http://localhost:8765/');
+  const browser = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
+  try {
+    const context = await browser.newContext({viewport:{width:390,height:844}, reducedMotion:'reduce'});
+    await context.route('**/*', route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.message));
+    const open = async file => {
+      await page.goto(new URL(file,base).href,{waitUntil:'domcontentloaded'});
+      await page.locator('[role=main] h1').waitFor();
+    };
+    await open('index.html');
+    assert.ok((await page.locator('.field-grid a').first().boundingBox()).y < 844, 'first field visible on phone');
+    const cases = [['送飯','home-support'], ['書簿津貼','edu-school-grants'], ['交租','housing-ras']];
+    for (const [word,id] of cases) {
+      await open('index.html');
+      await page.getByRole('navigation',{name:'搜尋例子'}).getByRole('link',{name:word}).click();
+      assert.equal(await page.getByRole('searchbox',{name:'搜尋服務'}).inputValue(),word);
+      assert.ok(await page.locator('.service-row-main[href="service-'+id+'.html"]').isVisible(),word);
+      assert.ok(!await page.locator('.catalogue-filters').evaluate(el=>el.open));
+    }
+    await open('index.html');
+    await page.getByRole('searchbox',{name:'直接搜尋服務'}).fill('SCNAMES');
+    await page.getByRole('searchbox',{name:'直接搜尋服務'}).press('Enter');
+    await page.waitForURL(url=>url.searchParams.get('q')==='SCNAMES');
+    await page.locator('.service-row-main[aria-label*="統一評估"] [lang=en]').first().waitFor();
+
+    await open('results.html?field=elderly&need=personal');
+    const first = page.locator('.result-entry').first();
+    assert.ok(await first.getByText('為何可能合適：').isVisible());
+    const disclosure = first.locator('.result-criteria');
+    await disclosure.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    assert.ok(await disclosure.getByRole('heading',{name:'門檻（須核實）'}).isVisible());
+    // Editing via a deep link has no previous question in browser history.
+    await page.getByRole('link',{name:'修改答案'}).click();
+    await page.getByRole('checkbox',{name:'個人照顧'}).waitFor();
+    assert.ok(await page.getByRole('checkbox',{name:'個人照顧'}).isChecked());
+    await page.getByRole('link',{name:'返回上一步'}).click();
+    assert.ok(await page.getByRole('radio',{name:'長者需要照顧'}).isChecked());
+    await page.getByRole('radio',{name:'住屋',exact:true}).check();
+    await page.getByRole('button',{name:'下一步'}).click();
+    assert.equal(await page.getByRole('checkbox',{checked:true}).count(),0);
+
+    await open('field-elderly.html');
+    const mediaLink = page.getByRole('link',{name:'觀看範疇介紹短片'});
+    await mediaLink.click();
+    assert.equal(new URL(page.url()).hash,'#field-video');
+    assert.ok(await page.locator('#field-video iframe').count());
+    await open('service-ccsv.html');
+    const index = page.getByRole('navigation',{name:'本頁目錄'});
+    for (const item of ['申請資格','收費或資助','聯絡方法']) {
+      const link=index.getByRole('link',{name:item,exact:true});
+      const id = (await link.getAttribute('href')).slice(1);
+      await link.click();
+      assert.equal(new URL(page.url()).hash,'#'+id);
+      assert.ok(await page.locator('[id="'+id+'"]').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.top<innerHeight;}),item);
+    }
+    for (const width of [320,390,768,1024,1440]) {
+      await page.setViewportSize({width,height:844}); await open('index.html');
+      await page.locator('.care-size summary').click(); await page.getByRole('button',{name:'特大',exact:true}).click();
+      for(const file of ['index.html','need.html','field-family.html','results.html?field=elderly&need=personal','service-ccsv.html','list.html']) {
+        await open(file);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),file+' '+width);
+      }
+      const summary=page.locator('.care-menu summary:visible, .wide-nav .care-group summary:visible').first();
+      await summary.focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+      assert.ok(await summary.evaluate(el=>el===document.activeElement&&!el.parentElement.open));
+      await page.locator('.care-size summary').click(); await page.getByRole('button',{name:'標準',exact:true}).click();
+    }
+    assert.deepEqual(errors,[]);
+    console.log('Design journeys passed: home shortcuts, bilingual search, keyboard controls, answer editing, video and section links, responsive layout and large text.');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});

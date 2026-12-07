@@ -1,4 +1,4 @@
-import {VStack, HStack, Card} from '@astryxdesign/core/Layout';
+import {VStack, HStack} from '@astryxdesign/core/Layout';
 import {Text, Heading} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
 import {Button} from '@astryxdesign/core/Button';
@@ -47,7 +47,7 @@ function NearbyUnits({kinds}: {kinds: string[]}) {
 }
 
 const Block = ({title, id, children}: any) => (
-  <VStack gap={2}><Heading level={2} id={id}>{title}</Heading>{children}</VStack>
+  <VStack gap={3} className="service-section"><Heading level={2} id={id}>{title}</Heading>{children}</VStack>
 );
 
 export default function Service() {
@@ -74,32 +74,44 @@ export default function Service() {
   const cat = Object.fromEntries(CATEGORIES)[s.cat];
   const others = SERVICES.filter((o: any) => o.cat === s.cat && o.id !== s.id);
   const guide = comparisonFor(s.id);
-  const sections = ['門檻','適合人士','服務內容',...(guide ? ['比較'] : []),'申請步驟',...((s.cost || s.costTable || s.chart) ? [s.costTitle || '收費或資助'] : []),'聯絡'];
-  const anchors = ['eligibility','examples','help',...(guide ? ['compare'] : []),'apply',...((s.cost || s.costTable || s.chart) ? ['cost'] : []),'service-contacts'];
+  const sections = [
+    ['eligibility','申請資格'], ['examples','適合人士'], ['help','服務內容'],
+    ...(s.myths ? [['myths','常見講法']] : []), ...(guide ? [['compare','服務比較']] : []), ['apply','申請步驟'],
+    ...((s.cost || s.costTable || s.chart) ? [['cost', s.costTitle || '收費或資助']] : []), ['service-contacts','聯絡方法'],
+  ];
   const bullets = (items: string[]) => <List listStyle="disc">{items.map(t => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>;
 
   return (
     <Page current={current} title={s.name}>
-      <VStack gap={2}>
-        {from !== null && <Link href={`results.html${from}`}>返回你的搜尋結果</Link>}
-        <Breadcrumbs variant="supporting" label="目前位置">
-          <BreadcrumbItem href="index.html">首頁</BreadcrumbItem>
-          <BreadcrumbItem href="services.html">所有服務</BreadcrumbItem>
-          <BreadcrumbItem href={fieldUrl(s.field)}>{FIELD_BY_ID[s.field].label}</BreadcrumbItem>
-          <BreadcrumbItem href={`${fieldUrl(s.field)}#cat-${s.cat}`}>{cat}</BreadcrumbItem>
-        </Breadcrumbs>
-        <Heading level={1}>{s.name}</Heading>
-        <Text color="secondary" lang="en">{s.en}</Text>
-        <Tags s={s} />
-        <Text type="large">{rich(s.what)}</Text>
-        {s.contactJump && <Link href="#service-contacts" hasUnderline>{s.contactJump}</Link>}
-        <HStack gap={2} wrap="wrap"><SaveButton id={s.id} name={s.name} /><Button label="資料有誤回報" variant="ghost" onClick={report} /></HStack>
-        <nav className="section-index" aria-label="本頁目錄">{sections.map((label, i) => <a key={label} href={'#'+anchors[i]}>{label}</a>)}</nav>
-      </VStack>
+      <header className="service-heading">
+        <VStack gap={2}>
+          {from !== null && <Link href={`results.html${from}`}>返回你的搜尋結果</Link>}
+          <Breadcrumbs variant="supporting" label="目前位置">
+            <BreadcrumbItem href="index.html">首頁</BreadcrumbItem>
+            <BreadcrumbItem href="services.html">所有服務</BreadcrumbItem>
+            <BreadcrumbItem href={fieldUrl(s.field)}>{FIELD_BY_ID[s.field].label}</BreadcrumbItem>
+            <BreadcrumbItem href={`${fieldUrl(s.field)}#cat-${s.cat}`}>{cat}</BreadcrumbItem>
+          </Breadcrumbs>
+          <Heading level={1}>{s.name}</Heading>
+          <Text color="secondary" lang="en">{s.en}</Text>
+        </VStack>
+        <section className="service-overview" aria-label="服務簡介">
+          <VStack gap={3}>
+            <Text type="large">{rich(s.what)}</Text>
+            <Tags s={s} />
+            {s.contactJump && <Link href="#service-contacts" hasUnderline>{s.contactJump}</Link>}
+            <HStack gap={2} wrap="wrap"><SaveButton id={s.id} name={s.name} /><Button label="資料有誤回報" variant="ghost" onClick={report} /></HStack>
+          </VStack>
+          <nav className="section-index" aria-label="本頁目錄">
+            <strong>本頁目錄</strong>
+            <ul>{sections.map(([id, label]) => <li key={id}><a href={'#' + id}>{label}</a></li>)}</ul>
+          </nav>
+        </section>
+      </header>
 
-      <Card padding={5} variant="green">
+      <section className="service-eligibility" aria-labelledby="eligibility">
+        <Heading level={2} id="eligibility">門檻：誰可以使用？</Heading>
         <VStack gap={3}>
-          <Heading level={2} id="eligibility">門檻：誰可以使用？</Heading>
           <Text>{s.rule}</Text>
           {s.compareTable && <><DataTable rows={s.compareTable} rich={rich} /><Text>兩種津貼均須符合：</Text></>}
           <List listStyle="disc">
@@ -109,9 +121,7 @@ export default function Service() {
           {s.free && <><Heading level={3}>須留意</Heading>{bullets(s.free)}</>}
           <Text type="supporting" color="secondary">以上是{s.org || '社署'}網頁列明的條件，最終由負責部門、社工或服務單位核實。</Text>
         </VStack>
-      </Card>
-
-      <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} note={`內容以下方文字及${s.org || '社署'}資料為準。`} />
+      </section>
 
       <Block id="examples" title="這項服務適合哪些人士？">
         <Text>例如以下情況：</Text>
@@ -127,6 +137,8 @@ export default function Service() {
           <section><Heading level={3}>具體服務內容</Heading>{bullets(s.helps)}</section>
         </section>
       </Block>
+
+      <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} note={`內容以本頁文字及${s.org || '社署'}資料為準。`} />
 
       {s.myths && <Block id="myths" title="網上常見講法，與社署資料核對">
         <Text>社交媒體及網上懶人包有時引用舊數字或舊安排。以下按社署現行資料核對：</Text>
