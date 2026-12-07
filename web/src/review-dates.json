@@ -2,7 +2,12 @@
   "services": {
     "edu-mtr-student": "2026-12-05",
     "support-2dollar": "2026-12-05",
-    "rcsv": "2026-12-07"
+    "rcsv": "2026-12-07",
+    "socsec-cssa": "2026-12-07",
+    "health-hcv": "2026-12-07",
+    "edu-kcfr": "2026-12-07",
+    "daycare": "2026-12-07",
+    "rehab-ivrsc": "2026-12-07"
   },
   "centres": {},
   "directories": {}

@@ -80,6 +80,11 @@ export default function Service() {
     ...((s.cost || s.costTable || s.chart) ? [['cost', s.costTitle || '收費或資助']] : []), ['service-contacts','聯絡方法'],
   ];
   const bullets = (items: string[]) => <List listStyle="disc">{items.map(t => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>;
+  // 欄位較多的表格：手機上按 split 拆成幾個較窄的表格
+  const splitTable = (rows: string[][], split?: number[][]) => split ? <>
+    <div className="table-wide"><DataTable rows={rows} rich={rich} /></div>
+    <div className="table-narrow">{split.map(cols => <DataTable key={cols.join()} rows={rows.map(r => cols.map(c => r[c]))} rich={rich} />)}</div>
+  </> : <DataTable rows={rows} rich={rich} />;
 
   return (
     <Page current={current} title={s.name}>
@@ -118,6 +123,7 @@ export default function Service() {
             {(s.whoBoth || s.who).map((w: string) => <ListItem key={w} label={<Text>{rich(w)}</Text>} />)}
           </List>
           {s.eligibilityTable && <DataTable rows={s.eligibilityTable} rich={rich} />}
+          {s.eligibilityMore && <><Text>{rich(s.eligibilityMore.lead)}</Text>{s.eligibilityMore.tables.map((rows: string[][]) => <DataTable key={rows[0][0]} rows={rows} rich={rich} />)}{s.eligibilityMore.notes && bullets(s.eligibilityMore.notes)}</>}
           {s.free && <><Heading level={3}>須留意</Heading>{bullets(s.free)}</>}
           <Text type="supporting" color="secondary">以上是{s.org || '社署'}網頁列明的條件，最終由負責部門、社工或服務單位核實。</Text>
         </VStack>
@@ -170,11 +176,8 @@ export default function Service() {
         <Block id="cost" title={s.costTitle || (s.cat === 'money' ? '津貼金額' : '收費')}>
           {s.cost && <Text>{rich(s.cost)}</Text>}
           {s.chart === 'copay' && <CopayChart />}
-          {s.costTable && (s.costSplit ? <>
-            <div className="table-wide"><DataTable rows={s.costTable} rich={rich} /></div>
-            <div className="table-narrow">{s.costSplit.map((cols: number[]) => <DataTable key={cols.join()} rows={s.costTable.map((r: string[]) => cols.map(c => r[c]))} rich={rich} />)}</div>
-          </> : <DataTable rows={s.costTable} rich={rich} />)}
-          {s.limitTable && <DataTable rows={s.limitTable} rich={rich} />}
+          {s.costTable && splitTable(s.costTable, s.costSplit)}
+          {s.limitTable && splitTable(s.limitTable, s.limitSplit)}
           {s.costNotes && <List listStyle="disc">{s.costNotes.map((t: string) => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>}
           {s.example && <Text type="supporting" color="secondary">{s.example}</Text>}
         </Block>
@@ -197,7 +200,7 @@ export default function Service() {
 
       {(s.note || s.alias) && (
         <Block title="其他資料">
-          {s.note && <Text>{s.note}</Text>}
+          {s.note && <Text>{rich(s.note)}</Text>}
           {s.alias && <Text>其他名稱：{s.alias.join('、')}</Text>}
         </Block>
       )}
