@@ -20,6 +20,7 @@ export const COMPARISONS = [
       "平均輪候時間為護理安老宿位的社署統計，截至 2026 年 10 月 31 日，以過去 3 個月已入住的一般個案計算。",
       "院舍券的經濟審查只計長者個人。如長者住在自己名下（包括與他人共同擁有）的物業，入住院舍時該物業會視作「非自住物業」，計入資產。",
       "輪候院舍期間如開始使用社區照顧服務，院舍申請會列作「非活躍」；日後可要求恢復為活躍，按原本的申請日期輪候。",
+      "院舍券設 6 個月試用期，期間中央輪候冊的申請會轉為「非活躍」，不會獲編配資助宿位；在試用期屆滿或之前退出，可恢復原本的輪候位置；試用期後**繼續使用院舍券，中央輪候冊的申請便會結束**（審計署 2024 年報告引述的社署指引）。",
     ],
     sources: [
       ["社署：資助安老宿位", SWD + "/cat_residentcare/subrcheplace/index.html"],
@@ -28,6 +29,7 @@ export const COMPARISONS = [
       ["院舍券常見問題（2026 年 9 月，PDF）", "https://www.swd.gov.hk/storage/asset/section/361/FAQ_traditional%20chinese_Sept%202026.pdf"],
       ["院舍券共同付款級別（2026 年 4 月 1 日生效，PDF）", "https://www.swd.gov.hk/storage/asset/section/361/Co%20Payment%20Table%20for%20RCSV_C%26A_wef%201_4_2026_TC(1).pdf"],
       ["輪候資助長者住宿照顧服務的人數（2026 年 10 月，PDF）", "https://www.swd.gov.hk/storage/asset/section/1022/tc/CWL/LTC%20Statistics_HP-TC(202610).pdf"],
+      ["審計署署長第八十三號報告書第 5 章（2024 年 10 月，PDF）", "https://www.aud.gov.hk/pdf_ca/c83ch05.pdf"],
     ],
     checked: "2026-12-07",
   },

@@ -158,9 +158,13 @@ export default function Service() {
         <Block id="cost" title={s.costTitle || (s.cat === 'money' ? '津貼金額' : '收費')}>
           {s.cost && <Text>{rich(s.cost)}</Text>}
           {s.chart === 'copay' && <CopayChart />}
-          {s.example && <Text type="supporting" color="secondary">{s.example}</Text>}
-          {s.costTable && <DataTable rows={s.costTable} rich={rich} />}
+          {s.costTable && (s.costSplit ? <>
+            <div className="table-wide"><DataTable rows={s.costTable} rich={rich} /></div>
+            <div className="table-narrow">{s.costSplit.map((cols: number[]) => <DataTable key={cols.join()} rows={s.costTable.map((r: string[]) => cols.map(c => r[c]))} rich={rich} />)}</div>
+          </> : <DataTable rows={s.costTable} rich={rich} />)}
           {s.limitTable && <DataTable rows={s.limitTable} rich={rich} />}
+          {s.costNotes && <List listStyle="disc">{s.costNotes.map((t: string) => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>}
+          {s.example && <Text type="supporting" color="secondary">{s.example}</Text>}
         </Block>
       )}
       {s.hoursTable && <Block title="服務時間"><DataTable rows={s.hoursTable} rich={rich} /></Block>}

@@ -274,3 +274,8 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 .compare-card dd { margin: 0; }
 .compare-wide { display: none; }
 @media (min-width: 48rem) { .compare-wide { display: block; } .compare-cards { display: none; } }
+
+/* 欄位多的收費表：手機分拆成兩個窄表，數字不會斷開 */
+.table-narrow { display: grid; gap: 1rem; }
+.table-wide { display: none; }
+@media (min-width: 48rem) { .table-wide { display: block; } .table-narrow { display: none; } }
