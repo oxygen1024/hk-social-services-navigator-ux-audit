@@ -267,3 +267,10 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 .dg-head { fill: var(--dg-muted); }
 .dg-figure figcaption { font-size: .9375rem; color: var(--color-text-secondary); }
 
+.compare-cards { display: grid; gap: .75rem; }
+.compare-card { border: thin solid var(--color-border-emphasized); border-radius: .5rem; padding: 1rem; }
+.compare-card dl { margin: .5rem 0 0; display: grid; gap: .6rem; }
+.compare-card dt { color: var(--color-text-secondary); font-size: .9375rem; }
+.compare-card dd { margin: 0; }
+.compare-wide { display: none; }
+@media (min-width: 48rem) { .compare-wide { display: block; } .compare-cards { display: none; } }

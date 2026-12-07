@@ -11,6 +11,7 @@ import {serviceChecked} from '../reviews.js';
 import {Page, Calls, Tags, DataTable, useTerms, termsIn, VideoCard} from '../ui';
 import {ServiceDiagram} from '../diagrams';
 import {CIVIL} from '../civil.js';
+import {comparisonFor} from '../comparisons.js';
 import {SaveButton, useDistrict, DistrictSelector, UnitList} from '../features';
 import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, fieldUrl} from '../catalog.js';
 
@@ -72,8 +73,9 @@ export default function Service() {
   const report = () => window.dispatchEvent(new CustomEvent('report-service', {detail: {id: s.id, name: s.name}}));
   const cat = Object.fromEntries(CATEGORIES)[s.cat];
   const others = SERVICES.filter((o: any) => o.cat === s.cat && o.id !== s.id);
-  const sections = ['資格','適合人士','服務內容','申請步驟',...((s.cost || s.costTable || s.chart) ? [s.costTitle || '收費或資助'] : []),'聯絡'];
-  const anchors = ['eligibility','examples','help','apply',...((s.cost || s.costTable || s.chart) ? ['cost'] : []),'service-contacts'];
+  const guide = comparisonFor(s.id);
+  const sections = ['門檻','適合人士','服務內容',...(guide ? ['比較'] : []),'申請步驟',...((s.cost || s.costTable || s.chart) ? [s.costTitle || '收費或資助'] : []),'聯絡'];
+  const anchors = ['eligibility','examples','help',...(guide ? ['compare'] : []),'apply',...((s.cost || s.costTable || s.chart) ? ['cost'] : []),'service-contacts'];
   const bullets = (items: string[]) => <List listStyle="disc">{items.map(t => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>;
 
   return (
@@ -125,6 +127,17 @@ export default function Service() {
           <section><Heading level={3}>具體服務內容</Heading>{bullets(s.helps)}</section>
         </section>
       </Block>
+
+      {guide && <Block id="compare" title={guide.title}>
+        <Text>{guide.intro}</Text>
+        <div className="compare-wide"><DataTable rows={guide.table} rich={rich} /></div>
+        <div className="compare-cards">{guide.table[0].slice(1).map((name: string, i: number) => (
+          <section key={name} className="compare-card"><Heading level={3}>{name}</Heading>
+            <dl>{guide.table.slice(1).map((row: string[]) => <div key={row[0]}><dt>{row[0]}</dt><dd>{rich(row[i + 1])}</dd></div>)}</dl>
+          </section>))}</div>
+        <List listStyle="disc">{guide.notes.map((t: string) => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>
+        <Text type="supporting" color="secondary">資料來源：{guide.sources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。最近核對日期 <time dateTime={guide.checked}>{guide.checked}</time>。</Text>
+      </Block>}
 
       <Block id="apply" title="如何申請">
         <ServiceDiagram id={s.id} />
