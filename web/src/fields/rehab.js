@@ -107,6 +107,7 @@ export const SERVICES = [
       ["服務簡介（PDF）", "https://www.swd.gov.hk/storage/asset/section/690/tc/DSC%20Service%20Brief_TC_202510.pdf"],
       ["特殊學校與離校生專隊配對表（PDF）", "https://www.swd.gov.hk/storage/asset/section/690/tc/Matching%20List%20of%20Special%20School%20and%20DT_TC.pdf"],
     ],
+    note: "根據社署 2026 年 9 月修訂的名單，全港現有**22間**殘疾人士地區支援中心。",
     ask: ["我的家人居於＿＿，應聯絡哪一間中心？", "中心有哪些照顧者訓練或支援活動？", "子女快將離開特殊學校，離校生專隊可提供甚麼協助？"],
     source: R + "/cat_supportcom/centrebase/dsc",
     checked: CHECKED,
