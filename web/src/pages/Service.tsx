@@ -157,7 +157,7 @@ export default function Service() {
         <Text type="supporting" color="secondary">資料來源：{guide.sources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。最近核對日期 <time dateTime={guide.checked}>{guide.checked}</time>。</Text>
       </Block>}
 
-      {s.policy && <Text><Text weight="bold">最新政策：</Text>{rich(s.policy[0])}<Link href={s.policy[1]} target="_blank" rel="noopener noreferrer" hasUnderline>施政報告原文</Link></Text>}
+      {s.policy && <Text><Text weight="bold">最新政策：</Text>{rich(s.policy[0])}<Link href={s.policy[1]} target="_blank" rel="noopener noreferrer" hasUnderline>{s.policy[2] || '施政報告原文'}</Link></Text>}
 
       <Block id="apply" title="如何申請">
         <ServiceDiagram id={s.id} />
