@@ -128,6 +128,12 @@ export default function Service() {
         </section>
       </Block>
 
+      {s.myths && <Block id="myths" title="網上常見講法，與社署資料核對">
+        <Text>社交媒體及網上懶人包有時引用舊數字或舊安排。以下按社署現行資料核對：</Text>
+        <List listStyle="disc">{s.myths.map(([claim, fact]: string[]) => <ListItem key={claim} label={<Text>「{claim}」：{rich(fact)}</Text>} />)}</List>
+        <Text type="supporting" color="secondary">資料來源：{s.mythSources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。</Text>
+      </Block>}
+
       {guide && <Block id="compare" title={guide.title}>
         <Text>{guide.intro}</Text>
         <div className="compare-wide"><DataTable rows={guide.table} rich={rich} /></div>
@@ -138,6 +144,8 @@ export default function Service() {
         <List listStyle="disc">{guide.notes.map((t: string) => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>
         <Text type="supporting" color="secondary">資料來源：{guide.sources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。最近核對日期 <time dateTime={guide.checked}>{guide.checked}</time>。</Text>
       </Block>}
+
+      {s.policy && <Text><Text weight="bold">最新政策：</Text>{rich(s.policy[0])}<Link href={s.policy[1]} target="_blank" rel="noopener noreferrer" hasUnderline>施政報告原文</Link></Text>}
 
       <Block id="apply" title="如何申請">
         <ServiceDiagram id={s.id} />
