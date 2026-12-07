@@ -151,6 +151,7 @@ export const SERVICES = [
       ["服務簡介（PDF）", "https://www.swd.gov.hk/storage/asset/section/695/tc/Service%20brief%20of%20ICCMW-Oct%202026.pdf"],
       ["常見問題（PDF）", "https://www.swd.gov.hk/storage/asset/section/695/tc/FAQs_ICCMW_092022.pdf"],
     ],
+    note: "全港現有**25間**精神健康綜合社區中心，包括社署於**2026年3月**在東涌增設的一間。",
     ask: ["我居於＿＿，應聯絡哪一間中心？", "家人懷疑有精神健康問題，但不願求助，中心可如何協助？", "中心有沒有為照顧者而設的小組或活動？"],
     source: R + "/cat_supportcom/centrebase/iccmw",
     checked: "2026-11-28",
