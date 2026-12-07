@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 (async () => {
   const base = process.env.SITE_BASE || 'http://localhost:8765/';
   const {UNITS, DISTRICTS, UNIT_LISTS} = await import('../web/src/units.js');
-  const {SERVICES, FIELDS} = await import('../web/src/catalog.js');
+  const {SERVICES, FIELDS, CATEGORIES} = await import('../web/src/catalog.js');
   const browser = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
   try {
     const context = await browser.newContext({viewport:{width:390,height:844}, reducedMotion:'reduce',
@@ -41,7 +41,11 @@ const assert = require('node:assert/strict');
     assert.ok(page.url().includes('service-carer-line.html'));
     await open('results.html?field=elderly');
     assert.ok((await page.locator('[role=main]').innerText()).includes('你只選了範疇'));
-    assert.equal(await page.getByRole('link',{name:'了解這項服務'}).count(), SERVICES.filter(s=>s.field==='elderly').length);
+    const elderlyCats = CATEGORIES.filter(([, , field])=>field==='elderly').map(([id])=>id);
+    const expected = SERVICES.filter(s=>s.field==='elderly' || s.extraCats?.some(cat=>elderlyCats.includes(cat)));
+    const resultLinks = page.getByRole('link',{name:'了解這項服務'});
+    assert.deepEqual((await resultLinks.evaluateAll(as=>as.map(a=>new URL(a.href).pathname.split('/').pop()))).sort(),
+      expected.map(s=>'service-'+s.id+'.html').sort());
     assert.equal(await page.locator('[role=main] a[href="tel:182183"]').count(),1);
     await open('results.html?field=elderly&need=personal');
     assert.equal(await page.locator('[role=main] a[href="tel:182183"]').count(),1);

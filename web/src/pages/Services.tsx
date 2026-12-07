@@ -6,7 +6,7 @@ import {Link} from '@astryxdesign/core/Link';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {Selector} from '@astryxdesign/core/Selector';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {List, ListItem} from '@astryxdesign/core/List';
+import {ArrowRightIcon} from '@heroicons/react/24/outline';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Page, Calls, Tags, VideoCard} from '../ui';
 import {SaveButton, useDistrict, DistrictSelector, UnitList, KindSelector} from '../features';
@@ -18,12 +18,17 @@ const norm = (v: string) => v.normalize('NFKC').trim().toLowerCase();
 const isSubsidised = (s: any) => s.fund.startsWith('資助') || s.fund.startsWith('免費') || s.fund === '合資格人士免費' || s.fund === '毋須供款';
 const isSelfPay = (s: any) => s.fund.startsWith('自費');
 
-function ServiceRow({s}: {s: any}) {
+function ServiceRow({s, showEnglish}: {s: any; showEnglish: boolean}) {
   return (
-    <ListItem align="start" href={serviceUrl(s.id)}
-      label={<Text weight="bold" size="lg">{s.name}</Text>}
-      description={<VStack gap={1}><Text color="secondary" lang="en">{s.en}</Text><Tags s={s} /><Text>{s.what.replace(/\*\*/g, '')}</Text></VStack>}
-      endContent={<SaveButton id={s.id} name={s.name} />} />
+    <li className="service-row">
+      <a className="service-row-main" href={serviceUrl(s.id)} aria-label={s.name}>
+        <strong className="service-row-link">{s.name}<ArrowRightIcon aria-hidden="true" /></strong>
+        {showEnglish && <Text color="secondary" lang="en">{s.en}</Text>}
+        <Tags s={s} />
+        <Text>{s.what.replace(/\*\*/g, '')}</Text>
+      </a>
+      <SaveButton id={s.id} name={s.name} />
+    </li>
   );
 }
 
@@ -45,7 +50,6 @@ export default function Services() {
   const [kind, setKind] = useState('all');
   const q = norm(query);
   const searchTerms = terms(query);
-  const cats = Object.fromEntries(CATEGORIES);
   const shown = SERVICES.filter((s: any) =>
     (!field || [s.cat, ...(s.extraCats || [])].some(cat => fieldCats.includes(cat))) &&
     (!q || score(s, searchTerms) > 0) &&
@@ -53,6 +57,7 @@ export default function Services() {
     (!route || s.route === route || s.alsoRoutes?.includes(route)));
   const filtered = q || fund !== 'all' || route;
 
+  const fieldVideo = field && (VIDEOS as Record<string, string>)[field.id];
   const centreFinder = (
     <VStack gap={3}>
         {!centresOnly && <Heading level={2}>尋找就近服務中心</Heading>}
@@ -69,10 +74,9 @@ export default function Services() {
       <Link href="services.html" hasUnderline>瀏覽所有服務</Link>
     </Page>
   );
+  const searchInput = <TextInput type="search" label="搜尋服務" description="可以輸入服務名，或者「送飯」「交租」等日常用語。" value={query} onChange={setQuery} startIcon="search" hasClear width="100%" />;
   const filters = (
     <VStack gap={3}>
-        <Heading level={2}>篩選服務</Heading>
-        <TextInput type="search" label="搜尋服務" description="可輸入服務名稱或日常用語，例如：社區券、送飯、老人院、交租、搵工" value={query} onChange={setQuery} startIcon="search" hasClear width="100%" />
         <VStack gap={1}>
           <Text weight="bold">資助或自費</Text>
           <SegmentedControl label="資助或自費" value={fund} onChange={setFund}>
@@ -98,24 +102,34 @@ export default function Services() {
         <Heading level={1}>{title}</Heading>
         {field ? <>
           <Text>{field.intro}</Text>
-          <VideoCard id={(VIDEOS as Record<string, string>)[field.id]} heading={`短片：認識${field.label}`} title={`${field.label}介紹短片`} note="服務資料以網站文字及官方網頁為準。" />
-          <Link href="services.html" hasUnderline>查看其他服務範疇</Link>
+          <HStack gap={4} wrap="wrap">
+            <Link href="services.html" hasUnderline>查看其他服務範疇</Link>
+            {fieldVideo && <Link href="#field-video" hasUnderline>觀看範疇介紹短片</Link>}
+          </HStack>
         </> : <Text>按服務範疇及類別列出社署及其他政府部門的服務。按服務名稱即可查看門檻、申請步驟、收費及聯絡方法。</Text>}
         {!field && !q && <nav aria-label="服務範疇"><ul className="field-links">
           {FIELDS.map(f => <li key={f.id}><a href={fieldUrl(f.id)}>{f.label}</a></li>)}
         </ul></nav>}
       </VStack>
-      {!field && !params.get('q') && centreFinder}
-      {field ? <details className="field-filters"><summary>篩選及排列服務</summary>{filters}</details> : filters}
+      {!field && !params.get('q') && <details className="field-filters directory-centres">
+        <summary>想按地區找服務中心？</summary>{centreFinder}
+      </details>}
+      <section className="catalogue-tools" aria-label="搜尋及篩選服務">
+        {!field && searchInput}
+        <details className="field-filters catalogue-filters">
+          <summary>篩選及排列服務{(fund !== 'all' || route || sort !== 'category') && '（已套用）'}</summary>
+          <VStack gap={3}>{field && searchInput}{filters}</VStack>
+        </details>
+      </section>
       {filtered && <Text role="status">{shown.length ? `找到 ${shown.length} 項服務` : '未找到相關服務。'}</Text>}
       {filtered && !shown.length && <VStack gap={2}>
         <Text>可以試試：用較短的字詞或日常用語（例如「送飯」「睇醫生」「交租」），清除上方的篩選，或改用問答按需要找服務。</Text>
         <HStack gap={2} wrap="wrap" className="hero-action"><Button label="按需要找服務" variant="primary" size="lg" href="need.html" /></HStack>
       </VStack>}
       {sort === 'name' ? (
-        <List hasDividers edge="flush">
-          {[...shown].sort((a: any, b: any) => a.name.localeCompare(b.name, 'zh-HK')).map((s: any) => <ServiceRow key={s.id} s={s} />)}
-        </List>
+        <ul className="service-rows">
+          {[...shown].sort((a: any, b: any) => a.name.localeCompare(b.name, 'zh-HK')).map((s: any) => <ServiceRow key={s.id} s={s} showEnglish={/[a-z]/i.test(q)} />)}
+        </ul>
       ) : (field ? [field] : FIELDS).map((f: any) => {
         const fieldCats = CATEGORIES.filter(([, , fid]: string[]) => fid === f.id);
         const inCat = (cat: string) => shown.filter((s: any) => {
@@ -136,7 +150,7 @@ export default function Services() {
               return (
                 <VStack key={cat} gap={2}>
                   <Heading level={field ? 2 : 3} id={`cat-${cat}`}>{title}</Heading>
-                  <List hasDividers edge="flush">{items.map((s: any) => <ServiceRow key={s.id} s={s} />)}</List>
+                  <ul className="service-rows">{items.map((s: any) => <ServiceRow key={s.id} s={s} showEnglish={/[a-z]/i.test(q)} />)}</ul>
                 </VStack>
               );
             })}
@@ -144,6 +158,9 @@ export default function Services() {
         );
       })}
 
+      {field && fieldVideo && <section id="field-video" aria-label={field.label + '短片'}>
+        <VideoCard id={fieldVideo} heading={`短片：認識${field.label}`} title={`${field.label}介紹短片`} note="服務資料以網站文字及官方網頁為準。" />
+      </section>}
       {(!field || field.id === 'elderly') && <Banner status="warning" title="懷疑長者受虐" description="可聯絡長者地區中心或綜合家庭服務中心，或致電以下熱線：" collapsible={false}>
         <VStack gap={1}>
           <Calls items={[['社署 (SWD) 熱線', '23432255', ''], ['向晴熱線', '18288', ''], ['芷若園危機熱線', '18281', '']]} />

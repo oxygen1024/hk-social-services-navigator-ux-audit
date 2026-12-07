@@ -4,7 +4,6 @@ import {AppShell} from '@astryxdesign/core/AppShell';
 import {Layout, LayoutContent, VStack, HStack, Card} from '@astryxdesign/core/Layout';
 import {Text, Heading} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
-import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Table} from '@astryxdesign/core/Table';
@@ -67,9 +66,9 @@ export function Calls({items}: {items: string[][]}) {
 
 export function Tags({s}: {s: any}) {
   return (
-    <HStack gap={1}>
-      <Badge label={s.fund} variant="neutral" />
-      <Badge label={s.routeLabel || ROUTES[s.route]} variant="green" />
+    <HStack gap={3} wrap="wrap" className="service-facts">
+      <dl><dt>費用</dt><dd>{s.fund}</dd></dl>
+      <dl><dt>申請</dt><dd>{s.routeLabel || ROUTES[s.route]}</dd></dl>
     </HStack>
   );
 }
@@ -146,11 +145,11 @@ function SiteNav() {
     if (open && e.relatedTarget && !open.contains(e.relatedTarget as Node)) open.removeAttribute('open');
   }}>
     <section className="care-tools" aria-label="網站工具">
-      <a href="index.html" className="care-name">社福懶人包</a>
+      <a href="index.html" className="care-name"><img src="favicon.png" width="32" height="32" alt="" />社福懶人包</a>
       <nav className="wide-nav" aria-label="主選單">
         {GROUPS.map(group => group.links.length === 1 ? <a className="care-group" key={group.label}
           href={group.links[0][0]} aria-current={active === group.links[0][0] ? 'page' : undefined}>{group.label}</a> : <details key={group.label} name="header-options" className="care-group">
-          <summary>{group.label}</summary>
+          <summary data-current={group.links.some(([href]) => href === active) || undefined}>{group.label}</summary>
           <section className="drop-list">{destinations(group.links)}</section>
         </details>)}
       </nav>

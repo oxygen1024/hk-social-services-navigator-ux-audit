@@ -205,6 +205,7 @@ const shots = process.argv[2];
   assert.ok((await h2s()).includes("資助安老宿位"), "由需要推斷長者範疇");
   // 綜合家庭服務中心：深水埗區
   await open("services.html");
+  await p.locator('.directory-centres > summary').click();
   await p.getByRole("combobox", { name: "中心類型" }).click();
   await p.getByRole("option", { name: "綜合家庭服務中心／綜合服務中心" }).click();
   await p.getByRole("combobox", { name: /地區/ }).click();
@@ -212,11 +213,13 @@ const shots = process.argv[2];
   assert.ok(await p.getByText(/深水埗區：\d+ 間中心/).isVisible(), "綜合家庭服務中心名單");
   // 地區篩選：選深水埗區只顯示該區中心
   await open("services.html");
+  await p.locator('.directory-centres > summary').click();
   await p.getByRole("combobox", { name: /地區/ }).click();
   await p.getByRole("option", { name: "深水埗區" }).click();
   assert.ok(await p.getByText(/深水埗區：\d+ 間中心/).isVisible(), "地區中心名單");
   assert.ok((await p.locator('[role=main] a[href^="tel:2"]').count()) >= 10, "中心電話可撳");
   // 篩選：自費只顯示自費服務
+  await p.locator(".catalogue-filters > summary").click();
   await p.getByRole("radio", { name: "自費", exact: true }).click();
   const selfIds = await p.$$eval('[role=main] a[href^="service-"]', (as) => [...new Set(as.map((a) => new URL(a.href).pathname.split("/").pop().slice(8, -5)))]);
   assert.ok(selfIds.includes("private-rc") && !selfIds.includes("ccsv"), selfIds.join());
