@@ -149,7 +149,7 @@ export const SERVICES = [
     links: [
       ["課餘託管收費減免計劃服務單位名單（PDF）", ASSET + "/388/tc/ASCP%20Centre%20List%20(Chi)%20(Oct%2026)(1).pdf"],
       ["加強課餘託管收費減免計劃服務單位名單（PDF）", ASSET + "/388/tc/EASCP%20Centre%20List%20(Chi)%20(Oct%202026).pdf"],
-      ["最新家庭住戶每月入息中位數（PDF）", ASSET + "/388/tc/MMDHI-2026Q2c.pdf"],
+      ["最新家庭住戶每月入息中位數（PDF）", ASSET + "/388/tc/MMDHI-2026Q3c.pdf"],
       ["單位地圖（課餘託管）", MAP + "SUFWSSASCP?lg=tc"],
       ["單位地圖（加強課餘託管）", MAP + "SUFWSSEASCP?lg=tc"],
       ["學前兒童課餘託管服務", "https://www.swd.gov.hk/tc/pubsvc/family/cat_childcareservice/ascppc/"],

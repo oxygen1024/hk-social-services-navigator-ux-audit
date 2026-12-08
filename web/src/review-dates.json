@@ -17,7 +17,12 @@
     "emergency-rc": "2026-12-07",
     "edu-enls": "2026-12-07",
     "socsec-tava": "2026-12-07",
-    "housing-prh": "2026-12-07"
+    "housing-prh": "2026-12-07",
+    "socsec-er": "2026-12-08",
+    "carer-allowance": "2026-12-08",
+    "rehab-alcpd": "2026-12-08",
+    "rehab-oprs": "2026-12-08",
+    "youth-ascp": "2026-12-08"
   },
   "centres": {},
   "directories": {}
