@@ -68,8 +68,7 @@ export default function Home() {
         </VStack>
         <VStack gap={3}>
           <Heading level={2}>跟住短片用網站</Heading>
-          <VideoCard id={VIDEOS.home} heading="認識社福懶人包" title="社福懶人包介紹短片" note="服務資料以網站文字及官方網頁為準。" />
-          <Text type="supporting" color="secondary">搵服務毋須填寫個人資料。正式資格由相關服務機構核實。</Text>
+          <VideoCard id={VIDEOS.home} heading="認識社福懶人包" title="社福懶人包介紹短片" />
         </VStack>
       </section>
 

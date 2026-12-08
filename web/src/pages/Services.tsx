@@ -159,7 +159,7 @@ export default function Services() {
       })}
 
       {field && fieldVideo && <section id="field-video" aria-label={field.label + '短片'}>
-        <VideoCard id={fieldVideo} heading={`短片：認識${field.label}`} title={`${field.label}介紹短片`} note="服務資料以網站文字及官方網頁為準。" />
+        <VideoCard id={fieldVideo} heading={`短片：認識${field.label}`} title={`${field.label}介紹短片`} />
       </section>}
       {(!field || field.id === 'elderly') && <Banner status="warning" title="懷疑長者受虐" description="可聯絡長者地區中心或綜合家庭服務中心，或致電以下熱線：" collapsible={false}>
         <VStack gap={1}>

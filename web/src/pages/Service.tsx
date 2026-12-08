@@ -76,7 +76,7 @@ export default function Service() {
   const guide = comparisonFor(s.id);
   const sections = [
     ['eligibility','申請資格'], ['examples','適合人士'], ['help','服務內容'],
-    ...(s.myths ? [['myths','常見講法']] : []), ...(guide ? [['compare','服務比較']] : []), ['apply','申請步驟'],
+    ...(s.myths ? [['myths','常見誤解']] : []), ...(guide ? [['compare','服務比較']] : []), ['apply','申請步驟'],
     ...((s.cost || s.costTable || s.chart) ? [['cost', s.costTitle || '收費或資助']] : []), ['service-contacts','聯絡方法'],
   ];
   const bullets = (items: string[]) => <List listStyle="disc">{items.map(t => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>;
@@ -144,10 +144,10 @@ export default function Service() {
         </section>
       </Block>
 
-      <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} note={`內容以本頁文字及${s.org || '社署'}資料為準。`} />
+      <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} />
 
-      {s.myths && <Block id="myths" title="網上常見講法，與社署資料核對">
-        <Text>社交媒體及網上懶人包有時引用舊數字或舊安排。以下按社署現行資料核對：</Text>
+      {s.myths && <Block id="myths" title="常見誤解">
+        <Text>網上及社交媒體流傳的說法，有時引用舊數字或舊安排。以下列出常見說法，並按官方資料說明實際情況：</Text>
         <List listStyle="disc">{s.myths.map(([claim, fact]: string[]) => <ListItem key={claim} label={<Text>「{claim}」：{rich(fact)}</Text>} />)}</List>
         <Text type="supporting" color="secondary">資料來源：{s.mythSources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。</Text>
       </Block>}
