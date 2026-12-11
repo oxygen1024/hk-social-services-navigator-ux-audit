@@ -11,6 +11,7 @@ import {ROUTES, TERMS, FIELDS, fieldUrl} from './catalog.js';
 import {latestReview} from './reviews.js';
 import {LANDSCAPE} from './videos.js';
 import {ListCount, SuggestionButton} from './features';
+import {AskAI} from './AskAI';
 
 const GROUPS = [
   {label: '搜尋及配對', links: [['need.html','按需要尋找'], ['services.html','所有服務']]},
@@ -204,6 +205,7 @@ export function Page({current, title, children}: {current: string; title?: strin
       <p>資料來自政府部門及服務機構。社福懶人包為獨立網站，申請資格及服務安排以負責單位為準。</p>
       <p>資料最新更新日期　<time dateTime={latestReview}>{latestReview}</time>　·　各服務及中心另列核實日期。</p>
     </section></footer>
+    <AskAI />
     <SuggestionButton />
     </>
   );

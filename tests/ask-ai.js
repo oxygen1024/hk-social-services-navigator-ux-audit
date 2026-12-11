@@ -1,0 +1,110 @@
+// AI 問答：用假答案測試（不會呼叫真正的問答伺服器，亦不會載入統計碼）。
+// 執行：node tests/ask-ai.js（須先在 docs/ 開 http://localhost:8765/）
+const {chromium} = require('playwright');
+const assert = require('assert');
+
+const base = new URL(process.env.SITE_BASE || 'http://localhost:8765/');
+const API = 'https://api.socialservicelazypack.com/chat';
+const ANSWER = {
+  answer: '根據你的情況，可考慮以下服務：\n\n**1. 家居支援服務**\n- 上門提供**膳食**及家居清潔。\n- 資格：60 歲或以上。\n\n<img src=x onerror="window.__xss=1">',
+  sources: [
+    {name: '家居支援服務', url: 'https://www.swd.gov.hk/tc/pubsvc/elderly/cat_commcare/homebase_ccs/index.html'},
+    {name: '家居支援服務', url: 'https://www.swd.gov.hk/duplicate'},
+    {name: '未有網頁的服務', url: 'https://www.example.gov.hk/page'},
+    {name: '危險連結', url: 'javascript:window.__xss=2'},
+  ],
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({viewport: {width: 1280, height: 860}});
+  let reply = {status: 200, body: ANSWER};
+  const asked = [];
+  await context.route('**/*', route => {
+    const url = route.request().url();
+    if (url === API) {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type'}});
+      asked.push(route.request().postDataJSON());
+      if (reply === 'offline') return route.abort();
+      return route.fulfill({status: reply.status, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(reply.body)});
+    }
+    return new URL(url).origin === base.origin ? route.continue() : route.abort();
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+
+  for (const file of ['index.html', 'need.html', 'service-home-support.html', 'centres.html']) {
+    await page.goto(new URL(file, base).href, {waitUntil: 'domcontentloaded'});
+    await page.waitForSelector('.ask-ball');
+    const [ask, idea] = await Promise.all(['.ask-ball', '.suggestion-ball'].map(s => page.locator(s).boundingBox()));
+    assert(ask.x + ask.width <= idea.x, `${file}：AI 問答掣不應蓋住意見掣`);
+    assert.strictEqual(await page.locator('.ask-panel').isHidden(), true, `${file}：問答面板預設收起`);
+  }
+
+  // 開啟：焦點移到輸入框；Esc 收起並回到掣
+  await page.goto(new URL('index.html', base).href);
+  const ball = page.locator('.ask-ball');
+  await ball.click();
+  assert.strictEqual(await ball.getAttribute('aria-expanded'), 'true');
+  assert.strictEqual(await page.evaluate(() => document.activeElement?.tagName), 'TEXTAREA', '開啟後焦點在輸入框');
+  await page.keyboard.press('Escape');
+  assert.strictEqual(await page.locator('.ask-panel').isHidden(), true, 'Esc 收起面板');
+  assert.strictEqual(await page.evaluate(() => document.activeElement?.classList.contains('ask-ball')), true, '收起後焦點回到掣');
+
+  // 發問：Enter 送出；答案只當文字；來源連到本網站服務頁，未對應的開官方網頁，非 https 的不成連結
+  await ball.click();
+  await page.fill('.ask-form textarea', '阿嫲一個人住，想有人送飯');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.ask-sources');
+  assert.deepStrictEqual(asked.at(-1), {question: '阿嫲一個人住，想有人送飯'});
+  const panel = page.locator('.ask-panel');
+  assert.strictEqual(await panel.locator('img').count(), 0, '答案中的 HTML 不可成為元素');
+  assert.strictEqual(await page.evaluate(() => window.__xss), undefined);
+  assert.strictEqual(await panel.locator('.ask-a strong', {hasText: '膳食'}).count(), 1, '**粗體** 轉為粗體');
+  assert.strictEqual(await panel.locator('.ask-a > ul > li').count(), 2, '列點轉為清單');
+  const links = await panel.locator('.ask-sources a').evaluateAll(as => as.map(a => [a.textContent, a.getAttribute('href'), a.target]));
+  assert.deepStrictEqual(links, [
+    ['家居支援服務', 'service-home-support.html', ''],
+    ['未有網頁的服務（官方網頁，另開分頁）', 'https://www.example.gov.hk/page', '_blank'],
+  ]);
+  assert.strictEqual(await panel.locator('.ask-sources li', {hasText: '危險連結'}).locator('a').count(), 0);
+
+  // 對話留在同一分頁：轉頁後再開仍見到
+  await page.goto(new URL('need.html', base).href);
+  await page.locator('.ask-ball').click();
+  assert.strictEqual(await page.locator('.ask-q').count(), 1, '轉頁後保留對話');
+  await page.locator('.ask-clear').click();
+  assert.strictEqual(await page.locator('.ask-q').count(), 0, '清除對話');
+
+  // 搵唔到：提示按需要找服務
+  reply = {status: 200, body: {answer: '搵唔到相關服務。', sources: []}};
+  await page.locator('.ask-examples button').first().click();
+  await page.waitForSelector('.ask-a');
+  assert.strictEqual(await page.locator('.ask-a a[href="need.html"]').count(), 1);
+
+  // 錯誤：顯示原因，並把問題放回輸入框
+  reply = {status: 429, body: {detail: 'Too many requests'}};
+  await page.fill('.ask-form textarea', '第二條問題');
+  await page.locator('.ask-form button[type=submit]').click();
+  await page.waitForSelector('.ask-error');
+  assert.match(await page.locator('.ask-error').last().textContent(), /一分鐘/);
+  assert.strictEqual(await page.inputValue('.ask-form textarea'), '第二條問題');
+  reply = 'offline';
+  await page.locator('.ask-form button[type=submit]').click();
+  await page.waitForFunction(() => document.querySelectorAll('.ask-error').length === 2);
+  assert.match(await page.locator('.ask-error').last().textContent(), /未能連接/);
+
+  // 手機：面板不令頁面橫向捲動，頁尾最後一行不被掣蓋住
+  await page.setViewportSize({width: 320, height: 640});
+  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, '320px 無橫向捲動');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const last = await page.locator('.site-footer p').last().boundingBox();
+  const askBox = await page.locator('.ask-ball').boundingBox();
+  assert(last.y + last.height <= askBox.y, '捲到底時頁尾文字在掣上方');
+
+  assert.deepStrictEqual(errors, []);
+  await browser.close();
+  console.log('ask-ai: all checks passed');
+})().catch(e => { console.error(e); process.exit(1); });
