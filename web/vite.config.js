@@ -14,7 +14,10 @@ export default defineConfig({
     transformIndexHtml() {
       const tags = [];
       if (GOOGLE_SITE_VERIFICATION) tags.push({tag: 'meta', attrs: {name: 'google-site-verification', content: GOOGLE_SITE_VERIFICATION}, injectTo: 'head'});
-      if (CLOUDFLARE_BEACON_TOKEN) tags.push({tag: 'script', attrs: {defer: true, src: 'https://static.cloudflareinsights.com/beacon.min.js', 'data-cf-beacon': JSON.stringify({token: CLOUDFLARE_BEACON_TOKEN})}, injectTo: 'body'});
+      // 只在正式網址載入統計，本機預覽、自動測試及截圖不會計入瀏覽數字
+      if (CLOUDFLARE_BEACON_TOKEN) tags.push({tag: 'script', injectTo: 'body', children:
+        `if(/(^|\\.)socialservicelazypack\\.com$/.test(location.hostname)){const s=document.createElement('script');s.defer=true;` +
+        `s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon',${JSON.stringify(JSON.stringify({token: CLOUDFLARE_BEACON_TOKEN}))});document.body.appendChild(s)}`});
       return tags;
     },
   }, {
