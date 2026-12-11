@@ -50,8 +50,8 @@ function safeLink(u: unknown): string | null {
 const URL_PATTERN = 'https:\\/\\/(?:[^()\\s]|\\([^()\\s]*\\))+';
 const TOKENS = new RegExp(`(\\*\\*[^*\\n]+\\*\\*|\\[[^\\]\\n]+\\]\\(${URL_PATTERN}\\))`, 'g');
 const LINK = new RegExp(`^\\[([^\\]\\n]+)\\]\\((${URL_PATTERN})\\)$`);
-// 八位數字電話與網頁一樣分組顯示（2343 2255），網址內的數字不變
-const groupPhones = (t: string) => t.split(/(https?:\/\/\S+)/).map((s, j) => j % 2 ? s : s.replace(/(^|[^\d$,.])(\d{4})(\d{4})(?![\d,])/g, '$1$2 $3')).join('');
+// 八位數字電話與網頁一樣分組顯示（2343 2255），網址內的數字不變（網址在第一個非 ASCII 字元前結束）
+const groupPhones = (t: string) => t.split(/(https?:\/\/[!-~]+)/).map((s, j) => j % 2 ? s : s.replace(/(^|[^\d$,.])(\d{4})(\d{4})(?![\d,])/g, '$1$2 $3')).join('');
 
 function load(): Turn[] {
   try {
@@ -78,11 +78,12 @@ function save(turns: Turn[]) {
 function inline(text: string): ReactNode[] {
   return text.split(TOKENS).filter(Boolean).map((part, i) => {
     const bold = /^\*\*([^*\n]+)\*\*$/.exec(part);
-    if (bold) return <strong key={i}>{bold[1]}</strong>;
+    if (bold) return <strong key={i}>{inline(bold[1])}</strong>;
     const link = LINK.exec(part);
     if (link) {
       const href = safeLink(link[2]);
-      return href ? <a key={i} href={href} target="_blank" rel="noopener noreferrer">{link[1]}（另開分頁）</a> : link[1];
+      const label = groupPhones(link[1]);
+      return href ? <a key={i} href={href} target="_blank" rel="noopener noreferrer">{label}（另開分頁）</a> : label;
     }
     return groupPhones(part.replace(/\*\*/g, ''));
   });
@@ -161,9 +162,11 @@ function AskPanel() {
   const returnFocus = useRef(false);
 
   useEffect(() => save(turns), [turns]);
-  // 按「上一頁」由瀏覽器快取還原頁面時，重新讀取其他頁加入的對話
+  // 按「上一頁」由瀏覽器快取還原頁面時，重新讀取其他頁加入的對話，並保留仍在等候答案的問題
   useEffect(() => {
-    const restore = (event: PageTransitionEvent) => { if (event.persisted) setTurns(load()); };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setTurns(t => [...load(), ...t.filter(turn => turn.a === undefined && turn.error === undefined)]);
+    };
     addEventListener('pageshow', restore);
     return () => removeEventListener('pageshow', restore);
   }, []);
@@ -186,21 +189,40 @@ function AskPanel() {
     if (open) field.current?.focus();
     else if (returnFocus.current) { returnFocus.current = false; launcher.current?.focus(); }
   }, [open]);
-  // 面板開啟時，在頁面任何位置按 Esc 都可收起（對話框及頂部選單自行處理 Esc）
+  // 面板開啟時，在頁面任何位置按 Esc 都可收起。對話框、頂部選單（已處理的 Esc）、頁面上的輸入欄
+  // 及中文輸入法選字時的 Esc 除外
   useEffect(() => {
     if (!open) return;
     const escape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || (event.target as Element)?.closest?.('dialog, details[open]')) return;
+      const target = event.target as Element;
+      if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229 || event.defaultPrevented || target?.closest?.('dialog')) return;
+      if (!panel.current?.contains(target) && target?.matches?.('input, textarea, select, [contenteditable]')) return;
       close();
     };
+    // 按頁內連結（例如首頁的「急事求助」）時收起面板，讓用戶看到要去的位置
+    const follow = (event: MouseEvent) => {
+      const a = (event.target as Element)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || !a.hash || a.origin !== location.origin || a.pathname !== location.pathname || panel.current?.contains(a)) return;
+      returnFocus.current = false;
+      setOpen(false);
+    };
     document.addEventListener('keydown', escape);
-    return () => document.removeEventListener('keydown', escape);
+    document.addEventListener('click', follow, true);
+    return () => {
+      document.removeEventListener('keydown', escape);
+      document.removeEventListener('click', follow, true);
+    };
   }, [open]);
   // 新問題或新答案出現時，由該問題開始顯示，方便由頭閱讀答案
   useEffect(() => {
     const last = log.current?.querySelector<HTMLElement>('article:last-of-type');
     if (open && last && log.current) log.current.scrollTop = last.offsetTop - 8;
   }, [turns, open]);
+  // 矮螢幕上面板整個捲動時，新問題或答案出現後捲回面板頂部，答案不會停在視線以外
+  useEffect(() => {
+    const box = panel.current;
+    if (open && box && box.scrollHeight > box.clientHeight) box.scrollTop = 0;
+  }, [turns]);
 
   // 焦點原本在面板內（或已失去）才送回「AI 問答」掣；用戶已在頁面其他位置則不移動焦點
   function close() {
@@ -217,8 +239,9 @@ function AskPanel() {
     const id = newId();
     setDraft('');
     setPending(true);
-    setTurns(t => [...t, {id, q: question}].slice(-KEEP));
-    const settle = (done: Partial<Turn>) => setTurns(t => t.map(turn => turn.id === id ? {...turn, ...done} : turn));
+    setTurns(t => [...t, {id, q: question}]);
+    // 答案到達後才刪去最舊的對話：等候期間轉頁，已有的 10 段對話不會少一段
+    const settle = (done: Partial<Turn>) => setTurns(t => t.map(turn => turn.id === id ? {...turn, ...done} : turn).slice(-KEEP));
     try {
       settle(await ask(question));
     } catch (error) {

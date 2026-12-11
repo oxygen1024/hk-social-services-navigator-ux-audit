@@ -160,6 +160,8 @@ body:has(.suggestion-ball) { padding-bottom: calc(5rem + env(safe-area-inset-bot
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  /* 面板整個捲動時，焦點不會被固定的標題列遮住 */
+  scroll-padding-top: 3.75rem;
   border: medium solid var(--color-accent);
   border-radius: var(--radius-container);
   background: var(--color-background-surface);

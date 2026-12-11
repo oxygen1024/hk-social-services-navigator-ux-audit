@@ -138,7 +138,8 @@ function SiteNav() {
   }
   return <header id="page-top" tabIndex={-1} ref={header} className="care-header" onKeyDown={e => {
     const open = (e.target as HTMLElement).closest<HTMLDetailsElement>('details[open]');
-    if (open && e.key === 'Escape') {open.open = false; open.querySelector('summary')?.focus();}
+    // preventDefault：已用 Esc 收起選單，其他元件（例如 AI 問答面板）不再處理這次 Esc
+    if (open && e.key === 'Escape') {e.preventDefault(); open.open = false; open.querySelector('summary')?.focus();}
   }} onBlur={e => {
     // 只在鍵盤把焦點移到選單外時收起。Safari 按連結時不會轉移焦點（relatedTarget 為 null），
     // 如在此收起選單，連結便會在按下前消失；按選單外的地方由 pointerdown 處理。
@@ -161,7 +162,7 @@ function SiteNav() {
         </nav>
       </details>
       <details name="header-options" ref={settings} className="care-size" onKeyDown={e => {
-        if (e.key === 'Escape') { e.currentTarget.open = false; e.currentTarget.querySelector('summary')!.focus(); }
+        if (e.key === 'Escape' && e.currentTarget.open) { e.preventDefault(); e.currentTarget.open = false; e.currentTarget.querySelector('summary')!.focus(); }
       }}>
         <summary aria-label={'更改字級，目前' + sizes[index][0]}>字級 ▾</summary>
         <section aria-label="選擇字級">{sizes.map(([label], i) =>
