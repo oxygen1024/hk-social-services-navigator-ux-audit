@@ -79,9 +79,12 @@ const ANSWER = {
   assert.strictEqual(await guide.textContent(), '綜援指引（另開分頁）', '網址內的括號保留');
   assert.strictEqual(await panel.locator('.ask-a p a[href^="https://evil.example"]').count(), 0, '答案內可疑網域不成連結');
   assert.match(await panel.locator('.ask-a').first().textContent(), /可疑網站。網址 https:\/\/www\.swd\.gov\.hk\/tc\/12345678\/ 不應分組/, '網址內數字不分組');
+  assert.deepStrictEqual(await panel.locator('.ask-a p a[href="https://www.swd.gov.hk/tc/12345678/"]').evaluate(a => [a.target, a.textContent, getComputedStyle(a, '::after').content]),
+    ['_blank', 'https://www.swd.gov.hk/tc/12345678/', '"（另開分頁）"'], '未加格式的官方網址成為連結；另開分頁的註明看得見，但不屬連結文字，複製時不會黏在網址後');
   assert.strictEqual(await panel.locator('.ask-a strong', {hasText: '熱線 2775 5555'}).count(), 1, '粗體內電話分組');
   assert.strictEqual(await panel.locator('.ask-a p a', {hasText: '致電 2896 6363 查詢（另開分頁）'}).count(), 1, '連結文字內電話分組');
-  assert.match(await panel.locator('.ask-a').first().textContent(), /詳見https:\/\/www\.swd\.gov\.hk\/tc\/，或致電2343 2255。/, '網址後緊接中文時，其後電話仍分組');
+  assert.match(await panel.locator('.ask-a').first().textContent(), /詳見https:\/\/www\.swd\.gov\.hk\/tc\/，或致電2343 2255。/, '網址後緊接中文時，網址在中文前完結，其後電話仍分組');
+  assert.strictEqual(await panel.locator('.ask-a p a[href="https://www.swd.gov.hk/tc/"]').count(), 2, '網址在中文標點前完結');
   assert.strictEqual(await panel.locator('.ask-sources', {hasText: '鄰里支援幼兒照顧計劃'}).count(), 0, '答案無提及的服務不列出');
   assert.match(await panel.locator('.ask-sources > p').textContent(), /答案提及的服務/);
   assert.match(await panel.locator('.ask-a').first().textContent(), /社署熱線 2343 2255/, '八位電話分組顯示');
@@ -202,6 +205,67 @@ const ANSWER = {
   await page.waitForFunction(() => document.querySelectorAll('.ask-sources').length === 1);
   assert.match(await page.locator('.ask-sources > p').textContent(), /答案參考的服務資料/);
   assert.strictEqual(await page.locator('.ask-sources a[href="service-centres.html"]').count(), 1);
+
+  // 伺服器搵唔到服務時的固定回覆已附「按需要找服務」網址：成為本網站連結（同一分頁），不再重複提示
+  reply = {status: 200, body: {answer: '抱歉，未能找到與你的問題相關的服務。本助手只回答社會福利服務的問題，你可以致電社會福利署熱線 2343 2255 查詢，或者到「按需要找服務」頁面按自己的需要尋找服務：https://socialservicelazypack.com/need.html', sources: []}};
+  await page.fill('.ask-form textarea', '點樣整蛋撻？');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.ask-log .ask-a').length === 3);
+  assert.deepStrictEqual(await page.locator('.ask-log article').last().locator('a').evaluateAll(as => as.map(a => [a.getAttribute('href'), a.target, a.textContent])),
+    [['need.html', '', '按需要找服務']], '固定回覆的網址以頁面名稱在同一分頁開啟，不再重複提示');
+
+  // 答案內未加格式的網址：官方網址另開分頁，本網站網址同一分頁；句末標點、左括號、多出的右括號及 markdown 符號不屬網址；可疑網域不成連結。
+  // 來源名稱與網站不同時，以本網站服務頁網址對應服務
+  reply = {status: 200, body: {answer: '詳見社署網頁（https://www.swd.gov.hk/tc/pubsvc/elderly/）。指引：https://www.swd.gov.hk/storage/asset/section/296/tc/CSSAG102026(Chi).pdf。另見 (https://www.swd.gov.hk/tc/a). 服務頁：https://socialservicelazypack.com/service-cssa.html 舊網址：https://www.socialservicelazypack.com/service.html?id=ssa#how 資料檔：https://socialservicelazypack.com/services.json\n可疑：https://evil.example/x **粗體網址 https://www.gov.hk/**\n- `https://www.swd.gov.hk/tc/b/` 及 https://www.swd.gov.hk/tc/c/(社署網頁)\n- |綜援|https://www.swd.gov.hk/tc/d/|\n- 官網https://www.gov.hk/tc/[社署](https://www.swd.gov.hk/tc/e/)',
+    sources: [{name: '名稱不同的服務', url: 'https://socialservicelazypack.com/service-home-support.html'}]}};
+  await page.fill('.ask-form textarea', '網址測試');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.ask-log .ask-a').length === 4);
+  const urls = page.locator('.ask-log article').last();
+  assert.deepStrictEqual(await urls.locator('.ask-a > p a').evaluateAll(as => as.map(a => [a.getAttribute('href'), a.target])), [
+    ['https://www.swd.gov.hk/tc/pubsvc/elderly/', '_blank'],
+    ['https://www.swd.gov.hk/storage/asset/section/296/tc/CSSAG102026(Chi).pdf', '_blank'],
+    ['https://www.swd.gov.hk/tc/a', '_blank'],
+    ['service-cssa.html', ''],
+    ['service-ssa.html#how', ''],
+    ['https://www.gov.hk/', '_blank'],
+  ], '未加格式的網址按網域處理');
+  assert.deepStrictEqual(await urls.locator('.ask-a > ul a').evaluateAll(as => as.map(a => [a.getAttribute('href'), a.textContent])), [
+    ['https://www.swd.gov.hk/tc/b/', 'https://www.swd.gov.hk/tc/b/'],
+    ['https://www.swd.gov.hk/tc/c/', 'https://www.swd.gov.hk/tc/c/'],
+    ['https://www.swd.gov.hk/tc/d/', 'https://www.swd.gov.hk/tc/d/'],
+    ['https://www.gov.hk/tc/', 'https://www.gov.hk/tc/'],
+    ['https://www.swd.gov.hk/tc/e/', '社署（另開分頁）'],
+  ], '網址在 ` | ( [ 前完結，緊接的 [文字](網址) 仍是獨立連結');
+  assert.deepStrictEqual(await urls.locator('.ask-a > p a[href^="service-"]').evaluateAll(as => as.map(a => a.textContent)),
+    ['https://socialservicelazypack.com/service-cssa.html', '高齡津貼／長者生活津貼'], '本網站服務頁以服務名稱顯示；網站沒有的頁面照網址顯示');
+  const said = await urls.locator('.ask-a').textContent();
+  assert.match(said, /社署網頁（https:\/\/www\.swd\.gov\.hk\/tc\/pubsvc\/elderly\/）。指引/, '中文括號留在網址外');
+  assert.match(said, /另見 \(https:\/\/www\.swd\.gov\.hk\/tc\/a\)\. 服務頁/, '多出的右括號及句號不屬網址');
+  assert.match(said, /可疑：https:\/\/evil\.example\/x /, '可疑網域照字顯示');
+  assert.strictEqual(await urls.locator('.ask-a strong a[href="https://www.gov.hk/"]').count(), 1, '粗體內的網址亦成連結');
+  assert.deepStrictEqual(await urls.locator('.ask-sources a').evaluateAll(as => as.map(a => [a.getAttribute('href'), a.textContent, a.target])),
+    [['service-home-support.html', '名稱不同的服務', '']], '以服務頁網址對應服務');
+  assert.strictEqual(await urls.locator('a[href="need.html"]').count(), 0, '有來源時不顯示按需要找服務提示');
+
+  // 以網址對應的服務，答案用伺服器的名稱提及時，亦列為答案提及的服務
+  reply = {status: 200, body: {answer: '可考慮**家居支援服務**；如日間需要人照顧，可申請**長者日間護理服務**。', sources: [
+    {name: '家居支援服務', url: 'https://socialservicelazypack.com/service-home-support.html'},
+    {name: '長者日間護理服務', url: 'https://socialservicelazypack.com/service-daycare.html'}]}};
+  await page.fill('.ask-form textarea', '名稱測試');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.ask-log .ask-a').length === 5);
+  const both = page.locator('.ask-log article').last();
+  assert.match(await both.locator('.ask-sources > p').textContent(), /答案提及的服務/);
+  assert.deepStrictEqual(await both.locator('.ask-sources a').evaluateAll(as => as.map(a => [a.getAttribute('href'), a.textContent])),
+    [['service-home-support.html', '家居支援服務'], ['service-daycare.html', '長者日間護理服務']], '兩項服務都列出');
+
+  // 由瀏覽器快取返回而紀錄沒有變：對話停在原來位置，不跳到最底
+  const logBox = page.locator('.ask-log');
+  assert.strictEqual(await logBox.evaluate(l => { l.scrollTop = 0; return l.scrollHeight > l.clientHeight; }), true, '紀錄需可捲動，測試才有意義');
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})));
+  await page.waitForTimeout(300);
+  assert.strictEqual(await logBox.evaluate(l => l.scrollTop), 0, '快取返回後紀錄位置不變');
 
   // 錯誤：顯示原因，並把問題放回輸入框
   reply = {status: 429, body: {detail: 'Too many requests'}};

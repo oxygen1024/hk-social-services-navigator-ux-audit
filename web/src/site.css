@@ -182,6 +182,7 @@ body:has(.suggestion-ball) { padding-bottom: calc(5rem + env(safe-area-inset-bot
 .ask-a { display: grid; gap: .6rem; }
 .ask-a ul { display: grid; gap: .3rem; margin: 0; padding-inline-start: 1.25rem; list-style: disc; }
 .ask-log a { color: var(--color-accent); text-decoration: underline; text-underline-offset: .18em; }
+.ask-ext::after { content: "（另開分頁）"; }
 .ask-sources { display: grid; gap: .25rem; padding-top: .6rem; border-top: thin solid var(--color-border); }
 .ask-sources p { font-weight: 700; }
 .ask-sources ul { gap: 0; }

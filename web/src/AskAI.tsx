@@ -1,9 +1,9 @@
 // AI 問答：問題送到本網站的問答伺服器。伺服器先在服務資料中找出相關服務，再交 DeepSeek 按這些資料整理答案。
 // 答案是 AI 文字：一律當純文字顯示，只把 **粗體**、列點及可信網域的 https 連結轉成元素，不插入任何 HTML。
-import {Component, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode} from 'react';
+import {Component, Fragment, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode} from 'react';
 import {ChatBubbleLeftRightIcon} from '@heroicons/react/24/outline';
 import {SERVICES} from './catalog.js';
-import {serviceUrl} from './paths.js';
+import {contentLink, serviceUrl} from './paths.js';
 
 const ASK_URL = 'https://api.socialservicelazypack.com/chat';
 const MAX = 500;
@@ -27,9 +27,11 @@ const newId = () => `${Date.now().toString(36)}-${(made++).toString(36)}`;
 // 名稱比對不理空格（例如「照顧者支援專線182 183」）；同一服務可有多個名稱
 const squash = (t: string) => t.replace(/\s+/g, '');
 const ID_BY_NAME = new Map<string, string>(SERVICES.map((s: any) => [squash(s.name), s.id]));
+const ID_BY_PAGE = new Map<string, string>(SERVICES.map((s: any) => [serviceUrl(s.id), s.id]));
 const NAMES_BY_ID = new Map<string, string[]>(SERVICES.map((s: any) => [s.id, [s.name, s.name.replace(/（[^）]*）/g, ''), ...(s.alias || [])].map(squash)]));
 
-// 只把 gov.hk 及網站資料引用過的網域變成連結，以免 AI 答案帶到仿冒網站
+// 只把本網站、gov.hk 及網站資料引用過的網域變成連結，以免 AI 答案帶到仿冒網站
+const SITE = 'socialservicelazypack.com';
 const HOSTS = new Set<string>();
 const collect = (value: unknown): void => {
   if (typeof value === 'string') { if (value.startsWith('https://')) try { HOSTS.add(new URL(value).hostname); } catch { /* 略過 */ } }
@@ -37,19 +39,51 @@ const collect = (value: unknown): void => {
   else if (value && typeof value === 'object') Object.values(value).forEach(collect);
 };
 collect(SERVICES);
-function safeLink(u: unknown): string | null {
+type Target = {href: string; internal: boolean};
+function safeLink(u: unknown): Target | null {
   if (typeof u !== 'string') return null;
   try {
     const url = new URL(u);
     if (url.protocol !== 'https:' || url.username || url.password) return null;
-    return url.hostname === 'gov.hk' || url.hostname.endsWith('.gov.hk') || HOSTS.has(url.hostname) ? url.href : null;
+    // 本網站的頁面改用相對網址，在同一分頁開啟；GitHub Pages 鏡像及本機測試亦適用
+    if (url.hostname === SITE || url.hostname === 'www.' + SITE) {
+      const page = /^\/([\w-]+\.html)?$/.exec(url.pathname);
+      return page ? {href: contentLink((page[1] || './') + url.search) + url.hash, internal: true} : null;
+    }
+    return url.hostname === 'gov.hk' || url.hostname.endsWith('.gov.hk') || HOSTS.has(url.hostname) ? {href: url.href, internal: false} : null;
   } catch { return null; }
 }
 
 // 網址可含一層括號（社署不少 PDF 檔名有括號）
 const URL_PATTERN = 'https:\\/\\/(?:[^()\\s]|\\([^()\\s]*\\))+';
-const TOKENS = new RegExp(`(\\*\\*[^*\\n]+\\*\\*|\\[[^\\]\\n]+\\]\\(${URL_PATTERN}\\))`, 'g');
+// 未加格式的網址只取英文字元（不含 * [ ] ` |），遇到中文字、中文標點或 markdown 符號即完結
+const BARE = 'https:\\/\\/[!-)+-Z\\\\^_a-{}~]+';
+const TOKENS = new RegExp(`(\\*\\*[^*\\n]+\\*\\*|\\[[^\\]\\n]+\\]\\(${URL_PATTERN}\\)|${BARE})`, 'g');
 const LINK = new RegExp(`^\\[([^\\]\\n]+)\\]\\((${URL_PATTERN})\\)$`);
+const IS_BARE = new RegExp(`^${BARE}$`);
+// 句末的英文標點、左括號及多出的右括號不屬網址
+const count = (s: string, c: string) => s.split(c).length - 1;
+function trimUrl(u: string): string {
+  let end = u.length, open = count(u, '('), close = count(u, ')');
+  while (end) {
+    const c = u[end - 1];
+    if ('.,;:!?\'">(_~'.includes(c)) { if (c === '(') open--; end--; }
+    else if (c === ')' && open < close) { close--; end--; }
+    else break;
+  }
+  return u.slice(0, end);
+}
+// 未加格式的本網站網址以頁面名稱顯示，例如「按需要找服務」
+const PAGE_NAME = new Map<string, string>([['need.html', '按需要找服務'], ...SERVICES.map((s: any): [string, string] => [serviceUrl(s.id), s.name])]);
+// 答案已附「按需要找服務」連結（伺服器搵唔到服務時的固定回覆）便不再重複提示
+const NEED = /socialservicelazypack\.com\/need\.html/;
+
+// 本網站連結在同一分頁開啟；其他網站另開分頁並註明。未加格式的網址由 CSS 加上註明（.ask-ext），複製網址時不會連註明一併複製
+function Go({to, bare, children}: {to: Target; bare?: boolean; children: ReactNode}) {
+  if (to.internal) return <a href={to.href}>{children}</a>;
+  if (bare) return <a className="ask-ext" href={to.href} target="_blank" rel="noopener noreferrer">{children}</a>;
+  return <a href={to.href} target="_blank" rel="noopener noreferrer">{children}（另開分頁）</a>;
+}
 // 八位數字電話與網頁一樣分組顯示（2343 2255），網址內的數字不變（網址在第一個非 ASCII 字元前結束）
 const groupPhones = (t: string) => t.split(/(https?:\/\/[!-~]+)/).map((s, j) => j % 2 ? s : s.replace(/(^|[^\d$,.])(\d{4})(\d{4})(?![\d,])/g, '$1$2 $3')).join('');
 
@@ -74,16 +108,21 @@ function save(turns: Turn[]) {
   } catch { /* 只在本頁有效 */ }
 }
 
-// 句內格式：**粗體**、[文字](https://…)；其餘照字顯示
+// 句內格式：**粗體**、[文字](https://…)、未加格式的 https 網址；其餘照字顯示
 function inline(text: string): ReactNode[] {
   return text.split(TOKENS).filter(Boolean).map((part, i) => {
     const bold = /^\*\*([^*\n]+)\*\*$/.exec(part);
     if (bold) return <strong key={i}>{inline(bold[1])}</strong>;
     const link = LINK.exec(part);
     if (link) {
-      const href = safeLink(link[2]);
+      const to = safeLink(link[2]);
       const label = groupPhones(link[1]);
-      return href ? <a key={i} href={href} target="_blank" rel="noopener noreferrer">{label}（另開分頁）</a> : label;
+      return to ? <Go key={i} to={to}>{label}</Go> : label;
+    }
+    if (IS_BARE.test(part)) {
+      const url = trimUrl(part);
+      const to = safeLink(url);
+      if (to) return <Fragment key={i}><Go to={to} bare>{(to.internal && PAGE_NAME.get(to.href.replace(/[?#].*/, ''))) || url}</Go>{part.slice(url.length)}</Fragment>;
     }
     return groupPhones(part.replace(/\*\*/g, ''));
   });
@@ -109,21 +148,24 @@ function Answer({text}: {text: string}) {
   return <>{blocks}</>;
 }
 
-// 伺服器會交回檢索到的五項服務，其中部分與答案無關。只列答案提及的服務；全部未有提及才列出全部。
+// 只列答案提及的服務；全部未有提及才列出全部（伺服器出錯時可能交回未經篩選的服務）。
+// 服務以名稱或本網站服務頁網址對應，連到本網站服務頁。
 function Sources({sources, answer}: {sources: Source[]; answer: string}) {
   const seen = new Set<string>();
-  const all = sources.filter(s => typeof s?.name === 'string').map(s => ({...s, id: ID_BY_NAME.get(squash(s.name))}))
-    .filter(s => { const key = s.id || squash(s.name); return !seen.has(key) && seen.add(key); });
+  const all = sources.filter(s => typeof s?.name === 'string').map(s => {
+    const to = safeLink(s.url);
+    return {...s, to, id: ID_BY_NAME.get(squash(s.name)) || (to?.internal ? ID_BY_PAGE.get(to.href) : undefined)};
+  }).filter(s => { const key = s.id || squash(s.name); return !seen.has(key) && seen.add(key); });
   const text = squash(answer);
-  const named = all.filter(s => (s.id ? NAMES_BY_ID.get(s.id)! : [squash(s.name)]).some(n => n.length > 1 && text.includes(n)));
+  const named = all.filter(s => [squash(s.name), ...(s.id ? NAMES_BY_ID.get(s.id)! : [])].some(n => n.length > 1 && text.includes(n)));
   const list = named.length ? named : all;
   if (!list.length) return null;
   return <div className="ask-sources">
     <p>{named.length ? '答案提及的服務' : '答案參考的服務資料'}：</p>
     <ul>{list.map(s => {
       if (s.id) return <li key={s.id}><a href={serviceUrl(s.id)}>{s.name}</a></li>;
-      const href = safeLink(s.url);
-      return <li key={s.name}>{href ? <a href={href} target="_blank" rel="noopener noreferrer">{s.name}（官方網頁，另開分頁）</a> : s.name}</li>;
+      return <li key={s.name}>{!s.to ? s.name : s.to.internal ? <a href={s.to.href}>{s.name}</a>
+        : <a href={s.to.href} target="_blank" rel="noopener noreferrer">{s.name}（官方網頁，另開分頁）</a>}</li>;
     })}</ul>
   </div>;
 }
@@ -165,7 +207,11 @@ function AskPanel() {
   // 按「上一頁」由瀏覽器快取還原頁面時，重新讀取其他頁加入的對話，並保留仍在等候答案的問題
   useEffect(() => {
     const restore = (event: PageTransitionEvent) => {
-      if (event.persisted) setTurns(t => [...load(), ...t.filter(turn => turn.a === undefined && turn.error === undefined)]);
+      // 紀錄沒有變就保留原來的陣列，對話不會跳到最底
+      if (event.persisted) setTurns(t => {
+        const next = [...load(), ...t.filter(turn => turn.a === undefined && turn.error === undefined)];
+        return JSON.stringify(next) === JSON.stringify(t) ? t : next;
+      });
     };
     addEventListener('pageshow', restore);
     return () => removeEventListener('pageshow', restore);
@@ -287,7 +333,7 @@ function AskPanel() {
               <span className="ask-sr">AI 整理的答案：</span>
               <Answer text={turn.a} />
               <Sources sources={turn.sources || []} answer={turn.a} />
-              {!turn.sources?.length && <p>你亦可使用<a href="need.html">按需要找服務</a>，逐步選擇需要。</p>}
+              {!turn.sources?.length && !NEED.test(turn.a) && <p>你亦可使用<a href="need.html">按需要找服務</a>，逐步選擇需要。</p>}
             </div>}
             {turn.error && <p className="ask-error">{turn.error}</p>}
           </article>)}
