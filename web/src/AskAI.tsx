@@ -276,15 +276,11 @@ function AskPanel() {
           <button type="button" onClick={close}>關閉</button>
         </div>
         <div className="ask-log" ref={log} role="log" aria-label="問答紀錄" tabIndex={0}>
-          <div className="ask-intro">
-            <p>用日常說話描述情況。系統會先在本網站的服務資料中找出相關服務，再由 AI（DeepSeek）整理答案。答案或有錯漏，申請資格及服務安排以負責單位為準。</p>
-            <p>每條問題獨立回答，請每次寫清楚想問的情況。</p>
-            {turns.length === 0 && <>
-              <p>例如：</p>
-              <ul className="ask-examples">{EXAMPLES.map(example =>
-                <li key={example}><button type="button" disabled={pending} onClick={() => send(example, 'example')}>{example}</button></li>)}</ul>
-            </>}
-          </div>
+          {turns.length === 0 && <div className="ask-intro">
+            <p>例如可以問：</p>
+            <ul className="ask-examples">{EXAMPLES.map(example =>
+              <li key={example}><button type="button" disabled={pending} onClick={() => send(example, 'example')}>{example}</button></li>)}</ul>
+          </div>}
           {turns.map(turn => <article key={turn.id}>
             <p className="ask-q"><span className="ask-sr">你的問題：</span>{turn.q}</p>
             {turn.a !== undefined && <div className="ask-a">
