@@ -178,7 +178,9 @@ body:has(.suggestion-ball) { padding-bottom: calc(5rem + env(safe-area-inset-bot
 .ask-examples button { width: 100%; min-height: 2.75rem; padding: .45rem .75rem; border: thin solid var(--color-border-emphasized); border-radius: var(--radius-inner); background: var(--color-background-surface); color: var(--color-text-primary); font: inherit; text-align: start; cursor: pointer; }
 .ask-examples button:hover { border-color: var(--color-accent); background: var(--color-accent-muted); }
 .ask-log article { display: grid; gap: .75rem; }
-.ask-q { justify-self: end; max-width: 92%; padding: .55rem .8rem; border-radius: var(--radius-inner); background: var(--color-accent-muted); color: var(--color-text-primary); font-weight: 700; white-space: pre-line; }
+/* 對話氣泡：你的問題在右，AI 的答案在左；近說話者一角較尖 */
+.ask-q { justify-self: end; max-width: 85%; padding: .55rem .85rem; border-radius: var(--radius-container) var(--radius-container) .25rem var(--radius-container); background: var(--color-accent-muted); color: var(--color-text-primary); white-space: pre-line; }
+.ask-a, .ask-wait { justify-self: start; max-width: 94%; padding: .7rem .9rem; border: thin solid var(--color-border-emphasized); border-radius: var(--radius-container) var(--radius-container) var(--radius-container) .25rem; background: var(--color-background-muted); }
 .ask-a { display: grid; gap: .6rem; }
 .ask-a ul { display: grid; gap: .3rem; margin: 0; padding-inline-start: 1.25rem; list-style: disc; }
 .ask-log a { color: var(--color-accent); text-decoration: underline; text-underline-offset: .18em; }
@@ -187,8 +189,20 @@ body:has(.suggestion-ball) { padding-bottom: calc(5rem + env(safe-area-inset-bot
 .ask-sources p { font-weight: 700; }
 .ask-sources ul { gap: 0; }
 .ask-sources a { display: inline-flex; align-items: center; min-height: 2.75rem; }
-.ask-error { padding: .55rem .8rem; border: thin solid var(--color-text-error); border-radius: var(--radius-inner); color: var(--color-text-error); }
-.ask-wait { color: var(--color-text-secondary); }
+.ask-error { justify-self: start; max-width: 94%; padding: .55rem .8rem; border: thin solid var(--color-text-error); border-radius: var(--radius-inner); color: var(--color-text-error); }
+.ask-wait { display: inline-flex; align-items: center; gap: .5rem; color: var(--color-text-secondary); }
+.ask-dots { display: inline-flex; gap: .25rem; }
+.ask-dots i { width: .4rem; height: .4rem; border-radius: var(--radius-full); background: currentColor; opacity: .6; }
+.ask-more { display: grid; gap: .4rem; }
+.ask-more p { color: var(--color-text-secondary); }
+.ask-more ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.ask-more button { min-height: 2.75rem; padding: .4rem .9rem; border: thin solid var(--color-accent); border-radius: var(--radius-full); background: var(--color-background-surface); color: var(--color-text-accent); font: inherit; text-align: start; cursor: pointer; }
+.ask-more button:hover { background: var(--color-accent-muted); }
+.ask-table { overflow-x: auto; overscroll-behavior-x: contain; }
+.ask-table table { border-collapse: collapse; min-width: 100%; line-height: 1.5; }
+.ask-table :is(th, td) { min-width: 6em; padding: .4rem .55rem; border: thin solid var(--color-border-emphasized); text-align: start; vertical-align: top; }
+.ask-table thead th { background: var(--color-background-gray); }
+.ask-table tbody th { font-weight: 700; }
 .ask-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ask-form { display: grid; gap: .35rem; padding: .6rem 1rem .7rem; border-top: thin solid var(--color-border-emphasized); }
 .ask-form label { font-weight: 700; }
@@ -204,6 +218,10 @@ body:has(.suggestion-ball) { padding-bottom: calc(5rem + env(safe-area-inset-bot
 .ask-head :focus-visible { outline-color: var(--color-on-accent); outline-offset: -.3rem; }
 @media (prefers-reduced-motion:no-preference) {
   .ask-panel:not([hidden]) { animation: care-enter 140ms ease-out; }
+  .ask-dots i { animation: ask-dot 1.2s ease-in-out infinite; }
+  .ask-dots i:nth-child(2) { animation-delay: .2s; }
+  .ask-dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes ask-dot { 0%, 70%, 100% { opacity: .25; } 35% { opacity: 1; } }
   .ask-ball { transition: transform 140ms ease-out; }
   .ask-ball:hover { transform: translateY(-.12rem); }
 }

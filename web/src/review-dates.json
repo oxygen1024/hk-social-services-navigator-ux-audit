@@ -11,7 +11,7 @@
     "socsec-cleic": "2026-12-07",
     "ccsv": "2026-12-07",
     "rehab-iccmw": "2026-12-07",
-    "edu-nls": "2026-12-07",
+    "edu-nls": "2026-12-11",
     "health-ehc": "2026-12-07",
     "rehab-dsc": "2026-12-07",
     "emergency-rc": "2026-12-07",
@@ -31,7 +31,9 @@
     "youth-cyst": "2026-12-08",
     "youth-dtrc": "2026-12-08",
     "rehab-sccc": "2026-12-08",
-    "rehab-eetc": "2026-12-08"
+    "rehab-eetc": "2026-12-08",
+    "edu-tsfs": "2026-12-11",
+    "edu-fasp": "2026-12-11"
   },
   "centres": {},
   "directories": {}

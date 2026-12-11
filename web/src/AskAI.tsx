@@ -1,6 +1,6 @@
 // AI 問答：問題送到本網站的問答伺服器。伺服器先在服務資料中找出相關服務，再交 DeepSeek 按這些資料整理答案。
 // 答案是 AI 文字：一律當純文字顯示，只把 **粗體**、列點及可信網域的 https 連結轉成元素，不插入任何 HTML。
-import {Component, Fragment, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode} from 'react';
+import {Component, Fragment, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode} from 'react';
 import {ChatBubbleLeftRightIcon} from '@heroicons/react/24/outline';
 import {SERVICES} from './catalog.js';
 import {contentLink, serviceUrl} from './paths.js';
@@ -8,6 +8,7 @@ import {contentLink, serviceUrl} from './paths.js';
 const ASK_URL = 'https://api.socialservicelazypack.com/chat';
 const MAX = 500;
 const KEEP = 10;
+const HISTORY_CHARS = 1200;
 // 對話只存在這個分頁（sessionStorage），關閉分頁便會清除
 const HISTORY_KEY = 'hkcare-ask';
 const EXAMPLES = [
@@ -28,7 +29,51 @@ const newId = () => `${Date.now().toString(36)}-${(made++).toString(36)}`;
 const squash = (t: string) => t.replace(/\s+/g, '');
 const ID_BY_NAME = new Map<string, string>(SERVICES.map((s: any) => [squash(s.name), s.id]));
 const ID_BY_PAGE = new Map<string, string>(SERVICES.map((s: any) => [serviceUrl(s.id), s.id]));
-const NAMES_BY_ID = new Map<string, string[]>(SERVICES.map((s: any) => [s.id, [s.name, s.name.replace(/（[^）]*）/g, ''), ...(s.alias || [])].map(squash)]));
+// 合併的名稱（以「／」「及」「、」連接）亦逐部分比對，例如答案只寫「長者生活津貼」或「撒瑪利亞基金」。
+// 只用 4 個字或以上、又不見於其他服務名稱的部分（例如不用「康復服務」「支援中心」）
+const plainName = (name: string) => name.replace(/（[^）]*）|\s*\([^)]*\)/g, '');
+const OTHER_NAMES = SERVICES.flatMap((s: any) => [plainName(s.name), ...(s.alias || [])].map((name: string): [string, string] => [name, s.id]));
+const parts = (s: any) => plainName(s.name).split(/／|及|、/)
+  .filter((part: string) => part.length >= 4 && !OTHER_NAMES.some(([name, id]) => id !== s.id && name.includes(part)));
+const NAMES_BY_ID = new Map<string, string[]>(SERVICES.map((s: any) => [s.id, [s.name, s.name.replace(/（[^）]*）/g, ''), ...parts(s), ...(s.alias || [])].map(squash)]));
+const BY_ID = new Map<string, any>(SERVICES.map((s: any) => [s.id, s]));
+// 「可以再問」用常用叫法：括號內是簡稱就用簡稱（例如綜援、院舍券），否則去掉括號
+const SHORT = new Map<string, string>(SERVICES.map((s: any): [string, string] =>
+  [s.id, /（([^（）、，／\d]{2,5})）/.exec(s.name)?.[1] || s.name.replace(/（[^）]*）|\s*\([^)]*\)/g, '').trim()]));
+// 「有咩分別」只問性質相近、通常要揀其一的服務（同一範疇的服務可以是互相配合的，例如書簿津貼與文憑試考試費減免）
+const ALIKE = [
+  ['edu-tsfs', 'edu-fasp', 'edu-nls', 'edu-nmtss', 'edu-enls'],
+  ['edu-enls', 'edu-cef'],
+  ['subsidised-rc', 'rcsv', 'private-rc'],
+  ['home-support', 'frail-home', 'daycare', 'ccsv', 'rehab-hcs'],
+  ['day-respite', 'res-respite', 'emergency-rc', 'rehab-drs', 'rehab-rrs'],
+  ['ssa', 'socsec-cssa', 'socsec-gdfj', 'socsec-pcssa'],
+  ['socsec-cssa', 'work-wfa'],
+  ['housing-prh', 'housing-lph', 'housing-th'],
+  ['health-waiver', 'health-sf'],
+  ['carer-allowance', 'rehab-alcpd'],
+  ['socsec-da', 'support-hda'],
+  ['rehab-eetc', 'rehab-oprs', 'rehab-sccc'],
+  ['fam-foster', 'fam-rcc'],
+  ['fam-daycc', 'youth-nsccp', 'youth-ascppc', 'youth-ascp'],
+  ['support-ptfss', 'support-2dollar'],
+  ['support-legalaid', 'support-flas'],
+  ['socsec-cleic', 'socsec-tava'],
+];
+const alike = (a: string, b: string) => ALIKE.some(group => group.includes(a) && group.includes(b));
+// 答案提及的服務：同一段字只算最長的名稱，例如「兒童住宿照顧服務」不算提及「住宿照顧」，「簡約公屋」不算提及「公屋」
+const ALL_NAMES = [...NAMES_BY_ID].flatMap(([id, names]) => [...new Set(names)].map((name): [string, string] => [name, id]));
+function mentions(answer: string, extra: [string, string][]): Map<string, number> {
+  const text = squash(answer), taken: [number, number][] = [], first = new Map<string, number>();
+  for (const [name, key] of [...ALL_NAMES, ...extra].filter(([name]) => name.length > 1).sort((x, y) => y[0].length - x[0].length)) {
+    for (let i = text.indexOf(name); i >= 0; i = text.indexOf(name, i + 1)) {
+      if (taken.some(([from, to]) => i < to && from < i + name.length)) continue;
+      taken.push([i, i + name.length]);
+      if ((first.get(key) ?? Infinity) > i) first.set(key, i);
+    }
+  }
+  return first;
+}
 
 // 只把本網站、gov.hk 及網站資料引用過的網域變成連結，以免 AI 答案帶到仿冒網站
 const SITE = 'socialservicelazypack.com';
@@ -128,16 +173,47 @@ function inline(text: string): ReactNode[] {
   });
 }
 
+// 表格可左右捲動，第一欄作為每行的標題；沒有表頭的表格只有內容
+function Table({head, body}: {head?: string[]; body: string[][]}) {
+  return <div className="ask-table" role="region" aria-label="表格" tabIndex={0}><table>
+    {head && <thead><tr>{head.map((cell, i) => <th key={i} scope="col">{inline(cell)}</th>)}</tr></thead>}
+    <tbody>{body.map((row, i) => <tr key={i}>{row.map((cell, j) => j ? <td key={j}>{inline(cell)}</td> : <th key={j} scope="row">{inline(cell)}</th>)}</tr>)}</tbody>
+  </table></div>;
+}
+
+// 表格有兩種寫法，其餘逐行照字顯示：
+// 1. markdown（| 甲 | 乙 |）：分隔行（|---|---|）的上一行是表頭；格內的「\|」是直線
+// 2. 網站資料的寫法（甲｜乙）：連續兩行或以上、每行格數相同。第一行沒有數字或金額才當表頭；只有兩行時須有表頭
 function Answer({text}: {text: string}) {
   const blocks: ReactNode[] = [];
   let items: string[] = [];
+  let rows: string[] = [];
+  let wide: string[] = [];
+  const plain = (line: string) => blocks.push(<p key={blocks.length}>{inline(line)}</p>);
   const flush = () => {
     if (items.length) blocks.push(<ul key={blocks.length}>{items.map((item, i) => <li key={i}>{inline(item)}</li>)}</ul>);
     items = [];
+    const cells = rows.map(row => row.replace(/\\\|/g, '\0').split('|').map(cell => cell.trim().replace(/\0/g, '|')));
+    const sep = cells.findIndex((row, i) => i > 0 && row.every(cell => /^:?-+:?$/.test(cell)));
+    const start = sep > 0 && sep + 1 < cells.length ? sep - 1 : rows.length;
+    rows.slice(0, start).forEach(row => plain('|' + row + '|'));
+    if (start < rows.length) blocks.push(<Table key={blocks.length} head={cells[start]} body={cells.slice(sep + 1)} />);
+    rows = [];
+    const grid = wide.map(row => row.split('｜').map(cell => cell.trim()));
+    const head = !/[\d$＄]/.test(wide[0] || '');
+    if (grid.length > 1 && grid.every(row => row.length === grid[0].length) && (head || grid.length > 2)) {
+      blocks.push(<Table key={blocks.length} head={head ? grid[0] : undefined} body={head ? grid.slice(1) : grid} />);
+    } else wide.forEach(plain);
+    wide = [];
   };
   for (const raw of text.split('\n')) {
     const line = raw.trim();
+    const row = /^\|(.+)\|$/.exec(line);
+    if (row) { if (items.length || wide.length) flush(); rows.push(row[1]); continue; }
+    if (rows.length) flush();
     const bullet = /^[-*•・]\s+(.+)$/.exec(line);
+    if (!bullet && line.includes('｜')) { if (items.length) flush(); wide.push(line); continue; }
+    if (wide.length) flush();
     if (bullet) { items.push(bullet[1]); continue; }
     flush();
     if (!line || /^[-*_]{3,}$/.test(line)) continue;
@@ -148,37 +224,57 @@ function Answer({text}: {text: string}) {
   return <>{blocks}</>;
 }
 
-// 只列答案提及的服務；全部未有提及才列出全部（伺服器出錯時可能交回未經篩選的服務）。
-// 服務以名稱或本網站服務頁網址對應，連到本網站服務頁。
-function Sources({sources, answer}: {sources: Source[]; answer: string}) {
+// 伺服器列出的服務：以名稱或本網站服務頁網址對應網站服務，同一服務只計一次。
+// named：答案有提及的服務，按在答案中首次出現的先後排列（at：出現位置）
+type Listed = Source & {to: Target | null; id?: string; key: string; at: number};
+function listed(sources: Source[], answer: string): {all: Listed[]; named: Listed[]} {
   const seen = new Set<string>();
-  const all = sources.filter(s => typeof s?.name === 'string').map(s => {
+  const all: Listed[] = sources.filter(s => typeof s?.name === 'string').map(s => {
     const to = safeLink(s.url);
-    return {...s, to, id: ID_BY_NAME.get(squash(s.name)) || (to?.internal ? ID_BY_PAGE.get(to.href) : undefined)};
-  }).filter(s => { const key = s.id || squash(s.name); return !seen.has(key) && seen.add(key); });
-  const text = squash(answer);
-  const named = all.filter(s => [squash(s.name), ...(s.id ? NAMES_BY_ID.get(s.id)! : [])].some(n => n.length > 1 && text.includes(n)));
+    const id = ID_BY_NAME.get(squash(s.name)) || (to?.internal ? ID_BY_PAGE.get(to.href) : undefined);
+    return {...s, to, id, key: id || squash(s.name), at: Infinity};
+  }).filter(s => !seen.has(s.key) && seen.add(s.key));
+  const found = mentions(answer, all.map(s => [squash(s.name), s.key]));
+  all.forEach(s => { s.at = found.get(s.key) ?? Infinity; });
+  return {all, named: all.filter(s => s.at < Infinity).sort((x, y) => x.at - y.at)};
+}
+
+// 只列答案提及的服務；全部未有提及才列出全部（伺服器出錯時可能交回未經篩選的服務）。
+// 服務連到本網站服務頁。
+function Sources({all, named}: {all: Listed[]; named: Listed[]}) {
   const list = named.length ? named : all;
   if (!list.length) return null;
   return <div className="ask-sources">
     <p>{named.length ? '答案提及的服務' : '答案參考的服務資料'}：</p>
     <ul>{list.map(s => {
-      if (s.id) return <li key={s.id}><a href={serviceUrl(s.id)}>{s.name}</a></li>;
-      return <li key={s.name}>{!s.to ? s.name : s.to.internal ? <a href={s.to.href}>{s.name}</a>
+      if (s.id) return <li key={s.key}><a href={serviceUrl(s.id)}>{s.name}</a></li>;
+      return <li key={s.key}>{!s.to ? s.name : s.to.internal ? <a href={s.to.href}>{s.name}</a>
         : <a href={s.to.href} target="_blank" rel="noopener noreferrer">{s.name}（官方網頁，另開分頁）</a>}</li>;
     })}</ul>
   </div>;
 }
 
+// 「可以再問」：按答案提及的服務（按出現次序）提供跟進問題。熱線（包括危機及情緒支援熱線一類）毋須申請，不列；問過的問題不再列。
+// 兩項性質相近的服務才問分別，例如兩項專上資助計劃
+function followUps(named: Listed[], asked: string[]): string[] {
+  const [a, b] = named.map(s => s.id && BY_ID.get(s.id)).filter(s => s && !/熱線|專線/.test(s.name) && s.cat !== 'family-crisis');
+  if (!a) return [];
+  const [A, B] = [SHORT.get(a.id), b && SHORT.get(b.id)];
+  const list: (string | false)[] = b ? [alike(a.id, b.id) && `${A}同${B}有咩分別？`, `${A}點申請？`, `${B}點申請？`] : [`${A}點申請？`, `${A}幾多錢？`, `${A}適合邊啲人？`];
+  const done = new Set(asked.map(squash));
+  return list.filter((q): q is string => !!q && !done.has(squash(q)));
+}
+
 class AskError extends Error {}
 
-async function ask(question: string): Promise<{a: string; sources: Source[]}> {
+type Past = {q: string; a: string};
+async function ask(question: string, history: Past[]): Promise<{a: string; sources: Source[]}> {
   let response: Response;
   try {
     response = await fetch(ASK_URL, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({question}),
+      body: JSON.stringify(history.length ? {question, history} : {question}),
       signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(60000) : undefined,
     });
   } catch { throw new AskError('暫時未能連接問答服務，請稍後再試。'); }
@@ -202,6 +298,8 @@ function AskPanel() {
   const field = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const returnFocus = useRef(false);
+  // 每段答案提及的服務：對話有變才重新計算，輸入問題時不用每按一鍵都重算
+  const mentioned = useMemo(() => turns.map(t => t.a === undefined ? null : listed(t.sources || [], t.a)), [turns]);
 
   useEffect(() => save(turns), [turns]);
   // 按「上一頁」由瀏覽器快取還原頁面時，重新讀取其他頁加入的對話，並保留仍在等候答案的問題
@@ -277,19 +375,23 @@ function AskPanel() {
     setOpen(false);
   }
 
-  // 焦點先留在面板內，然後才停用按下的掣，鍵盤及讀屏用戶不會失去位置
-  async function send(text: string, from: 'field' | 'example' = 'field') {
+  // 焦點先留在面板內，然後才停用按下的掣，鍵盤及讀屏用戶不會失去位置。
+  // 例子問題只在對話開始前出現，按下後焦點移到紀錄；按「可以再問」後焦點在輸入框，按 Shift+Tab 即回到最新的跟進問題
+  async function send(text: string, from: 'field' | 'example' | 'more' = 'field') {
     const question = text.trim().slice(0, MAX);
     if (!question || pending) return;
     (from === 'example' ? log.current : field.current)?.focus();
+    // 最近兩段有答案的對話一併送出，伺服器可據此理解「咁要幾錢？」這類跟進問題（答案只送開頭部分，按字計算，不會切開 emoji）
+    const history = turns.filter(t => t.a !== undefined).slice(-2).map(t => ({q: t.q, a: Array.from(t.a!).slice(0, HISTORY_CHARS).join('')}));
     const id = newId();
-    setDraft('');
+    // 按例子或「可以再問」發問時，輸入框內未送出的文字保留
+    if (from === 'field') setDraft('');
     setPending(true);
     setTurns(t => [...t, {id, q: question}]);
     // 答案到達後才刪去最舊的對話：等候期間轉頁，已有的 10 段對話不會少一段
     const settle = (done: Partial<Turn>) => setTurns(t => t.map(turn => turn.id === id ? {...turn, ...done} : turn).slice(-KEEP));
     try {
-      settle(await ask(question));
+      settle(await ask(question, history));
     } catch (error) {
       settle({error: error instanceof AskError ? error.message : '暫時未能取得答案，請稍後再試。'});
       setDraft(d => d || question);
@@ -327,17 +429,26 @@ function AskPanel() {
             <ul className="ask-examples">{EXAMPLES.map(example =>
               <li key={example}><button type="button" disabled={pending} onClick={() => send(example, 'example')}>{example}</button></li>)}</ul>
           </div>}
-          {turns.map(turn => <article key={turn.id}>
-            <p className="ask-q"><span className="ask-sr">你的問題：</span>{turn.q}</p>
-            {turn.a !== undefined && <div className="ask-a">
-              <span className="ask-sr">AI 整理的答案：</span>
-              <Answer text={turn.a} />
-              <Sources sources={turn.sources || []} answer={turn.a} />
-              {!turn.sources?.length && !NEED.test(turn.a) && <p>你亦可使用<a href="need.html">按需要找服務</a>，逐步選擇需要。</p>}
-            </div>}
-            {turn.error && <p className="ask-error">{turn.error}</p>}
-          </article>)}
-          {pending && <p className="ask-wait" role="status">正在搜尋相關服務及整理答案……</p>}
+          {turns.map((turn, i) => {
+            const found = mentioned[i];
+            const more = found && i === turns.length - 1 && !pending ? followUps(found.named, turns.map(t => t.q)) : [];
+            return <article key={turn.id}>
+              <p className="ask-q"><span className="ask-sr">你的問題：</span>{turn.q}</p>
+              {turn.a !== undefined && found && <div className="ask-a">
+                <span className="ask-sr">AI 整理的答案：</span>
+                <Answer text={turn.a} />
+                <Sources {...found} />
+                {!turn.sources?.length && !NEED.test(turn.a) && <p>你亦可使用<a href="need.html">按需要找服務</a>，逐步選擇需要。</p>}
+              </div>}
+              {turn.a === undefined && turn.error === undefined && <p className="ask-wait" role="status">AI 正在回覆<span className="ask-dots" aria-hidden="true"><i /><i /><i /></span></p>}
+              {turn.error && <p className="ask-error">{turn.error}</p>}
+              {more.length > 0 && <div className="ask-more">
+                <p id={ids + 'more'}>可以再問：</p>
+                <ul aria-labelledby={ids + 'more'}>{more.map(m =>
+                  <li key={m}><button type="button" onClick={() => send(m, 'more')}>{m}</button></li>)}</ul>
+              </div>}
+            </article>;
+          })}
         </div>
         <form className="ask-form" onSubmit={submit}>
           <label htmlFor={ids + 'q'}>你的問題</label>

@@ -88,6 +88,8 @@ const ANSWER = {
   assert.strictEqual(await panel.locator('.ask-sources', {hasText: '鄰里支援幼兒照顧計劃'}).count(), 0, '答案無提及的服務不列出');
   assert.match(await panel.locator('.ask-sources > p').textContent(), /答案提及的服務/);
   assert.match(await panel.locator('.ask-a').first().textContent(), /社署熱線 2343 2255/, '八位電話分組顯示');
+  assert.deepStrictEqual(await panel.locator('.ask-more button').allTextContents(), ['家居支援服務點申請？', '家居支援服務幾多錢？', '家居支援服務適合邊啲人？'],
+    '可以再問：只就答案提及、網站有頁面的服務發問，熱線不列');
 
   // 桌面：面板不蓋住頂部選單；在頁面其他位置按 Esc 亦可收起，焦點留在原位
   const [top, head] = await Promise.all(['.ask-panel', '.care-header'].map(s => page.locator(s).boundingBox()));
@@ -266,6 +268,89 @@ const ANSWER = {
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})));
   await page.waitForTimeout(300);
   assert.strictEqual(await logBox.evaluate(l => l.scrollTop), 0, '快取返回後紀錄位置不變');
+
+  // 對話樣式：問題在右、答案在左。「可以再問」只在最新答案下出現；性質相近的服務（社區照顧）先問分別
+  const [qBox, aBox] = await Promise.all(['.ask-q', '.ask-a'].map(s => both.locator(s).boundingBox()));
+  assert(qBox.x > aBox.x && qBox.x + qBox.width > aBox.x + aBox.width, '問題在右、答案在左');
+  assert.strictEqual(await page.locator('.ask-more').count(), 1, '只在最新答案下出現');
+  assert.deepStrictEqual(await page.locator('.ask-more button').allTextContents(), ['家居支援服務同長者日間護理中心／單位有咩分別？', '家居支援服務點申請？', '長者日間護理中心／單位點申請？'], '性質相近的服務問分別，再各問申請');
+  // 按「可以再問」：即時發問，等候時顯示「AI 正在回覆」；連同最近兩段有答案的對話送出。
+  // 輸入框內未送出的文字保留；焦點在輸入框，按 Shift+Tab 回到最新的跟進問題
+  reply = {status: 200, delay: 300, body: {answer: '可先聯絡長者地區中心申請**家居支援服務**；如需較多照顧，社工可轉介**體弱長者家居照顧服務**。', sources: [
+    {name: '家居支援服務', url: 'https://socialservicelazypack.com/service-home-support.html'},
+    {name: '體弱長者家居照顧服務', url: 'https://socialservicelazypack.com/service-frail-home.html'}]}};
+  await page.fill('.ask-form textarea', '未送出的草稿');
+  await page.getByRole('button', {name: '家居支援服務點申請？', exact: true}).click();
+  await page.waitForSelector('.ask-wait');
+  assert.strictEqual(await page.locator('.ask-wait').textContent(), 'AI 正在回覆', '等候提示');
+  assert.strictEqual(await page.locator('.ask-more').count(), 0, '等候答案時不顯示可以再問');
+  await page.waitForFunction(() => document.querySelectorAll('.ask-log .ask-a').length === 6);
+  assert.strictEqual(asked.at(-1).question, '家居支援服務點申請？');
+  assert.strictEqual(await page.evaluate(() => document.activeElement?.tagName), 'TEXTAREA', '按跟進問題後焦點在輸入框');
+  assert.strictEqual(await page.inputValue('.ask-form textarea'), '未送出的草稿', '按跟進問題不會清走未送出的文字');
+  assert.deepStrictEqual(asked.at(-1).history.map(h => h.q), ['網址測試', '名稱測試'], '只送最近兩段有答案的對話');
+  assert.strictEqual(asked.at(-1).history[1].a, '可考慮**家居支援服務**；如日間需要人照顧，可申請**長者日間護理服務**。', '對話連答案原文送出');
+  assert.deepStrictEqual(await page.locator('.ask-more button').allTextContents(), ['家居支援服務同體弱長者家居照顧服務有咩分別？', '體弱長者家居照顧服務點申請？'],
+    '同類服務問分別；問過的問題不再列');
+  await page.keyboard.press('Shift+Tab');
+  assert.strictEqual(await page.evaluate(() => document.activeElement?.textContent), '體弱長者家居照顧服務點申請？', 'Shift+Tab 由輸入框回到最新的跟進問題');
+  // 很長的答案只送開頭 1200 字（按字計算，第 1200 字是 emoji 亦不會切開）
+  reply = {status: 200, body: {answer: '長'.repeat(1199) + '📞' + '長'.repeat(300), sources: []}};
+  await page.fill('.ask-form textarea', '長答案');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.ask-log .ask-a').length === 7);
+  reply = {status: 200, body: {answer: '主要分別：\n\n| 項目 | 甲計劃 | 乙計劃 |\n|---|:--|--:|\n| 課程 | **資助** | 自資 |\n| 年齡 | 沒有列明 | 30 歲或以下 |\n\n|單獨一行|不是表格|\n\n|申請方法|\n| 方法 | 說明 |\n|---|---|\n| 遞交 | 網上 \\| 郵寄 |\n\n級別｜入息上限｜自付比例\n0｜$5,250｜0%\n1｜$7,875｜10%\n\n社署熱線｜2343 2255\n照顧者支援專線｜182 183', sources: []}};
+  await page.fill('.ask-form textarea', '表格測試');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.ask-log .ask-a').length === 8);
+  assert.deepStrictEqual(asked.at(-1).history.map(h => h.q), ['家居支援服務點申請？', '長答案']);
+  assert.strictEqual(asked.at(-1).history[1].a, '長'.repeat(1199) + '📞', '很長的答案只送開頭 1200 字，不切開 emoji');
+  // 表格：轉為表格，可左右捲動；沒有分隔行的直線照字顯示
+  const tableTurn = page.locator('.ask-log article').last();
+  const tables = tableTurn.locator('.ask-table table');
+  assert.strictEqual(await tables.count(), 3, '三個表格；只有兩行電話的「｜」不成表格');
+  const table = tables.nth(0);
+  assert.deepStrictEqual(await table.locator('thead th').allTextContents(), ['項目', '甲計劃', '乙計劃'], '表頭');
+  assert.deepStrictEqual(await table.locator('tbody th[scope=row]').allTextContents(), ['課程', '年齡'], '第一欄為每行標題');
+  assert.strictEqual(await table.locator('tbody strong', {hasText: '資助'}).count(), 1, '表格內的粗體');
+  assert.doesNotMatch(await table.textContent(), /\||---/, '表格不顯示直線及分隔行');
+  assert.match(await tableTurn.locator('.ask-a').textContent(), /\|單獨一行\|不是表格\|/, '沒有分隔行的直線照字顯示');
+  assert.strictEqual(await tableTurn.locator('.ask-table').first().evaluate(t => getComputedStyle(t).overflowX), 'auto', '表格可左右捲動');
+  // 分隔行上一行才是表頭，再上一行照字顯示；格內「\|」是直線
+  assert.match(await tableTurn.locator('.ask-a').textContent(), /\|申請方法\|/, '表格上面的單獨一行照字顯示');
+  assert.deepStrictEqual(await tables.nth(1).locator('thead th').allTextContents(), ['方法', '說明']);
+  assert.deepStrictEqual(await tables.nth(1).locator('tbody tr').first().locator('th, td').allTextContents(), ['遞交', '網上 | 郵寄'], '格內「\\|」是直線，不另分格');
+  // 網站資料的「｜」寫法：第一行沒有數字，作為表頭；只有兩行而沒有表頭的照字顯示
+  assert.deepStrictEqual(await tables.nth(2).locator('thead th').allTextContents(), ['級別', '入息上限', '自付比例']);
+  assert.deepStrictEqual(await tables.nth(2).locator('tbody th[scope=row]').allTextContents(), ['0', '1']);
+  assert.match(await tableTurn.locator('.ask-a').textContent(), /社署熱線｜2343 2255照顧者支援專線｜182 183/, '兩行電話照字顯示');
+
+  // 答案提及的服務：同一段字只算最長的名稱，按提及先後排列；合併名稱只寫其中一部分亦算
+  const askNow = async (question, body) => {
+    reply = {status: 200, body};
+    await page.fill('.ask-form textarea', question);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(q => { const last = [...document.querySelectorAll('.ask-log article')].at(-1);
+      return last?.querySelector('.ask-q')?.textContent.endsWith(q) && !!last.querySelector('.ask-a'); }, question);
+    return page.locator('.ask-log article').last();
+  };
+  const pageOf = id => `https://socialservicelazypack.com/service-${id}.html`;
+  let turn = await askNow('子女照顧測試', {answer: '如家長暫時未能照顧子女，社工可轉介**寄養服務**或**兒童住宿照顧服務**。', sources: [
+    {name: '兒童住宿照顧服務', url: pageOf('fam-rcc')}, {name: '寄養服務', url: pageOf('fam-foster')}, {name: '住宿照顧', url: pageOf('rehab-residential')}]});
+  assert.deepStrictEqual(await turn.locator('.ask-sources a').allTextContents(), ['寄養服務', '兒童住宿照顧服務'], '按提及先後排列；「兒童住宿照顧服務」不算提及「住宿照顧」');
+  assert.deepStrictEqual(await turn.locator('.ask-more button').allTextContents(), ['寄養服務同兒童住宿照顧服務有咩分別？', '寄養服務點申請？', '兒童住宿照顧服務點申請？']);
+  turn = await askNow('劏房測試', {answer: '輪候期間，可申請**簡約公屋**或**過渡性房屋**。', sources: [
+    {name: '公共租住房屋（公屋）申請', url: pageOf('housing-prh')}, {name: '簡約公屋', url: pageOf('housing-lph')}, {name: '過渡性房屋', url: pageOf('housing-th')}]});
+  assert.deepStrictEqual(await turn.locator('.ask-sources a').allTextContents(), ['簡約公屋', '過渡性房屋'], '「簡約公屋」不算提及「公屋」');
+  assert.deepStrictEqual(await turn.locator('.ask-more button').allTextContents(), ['簡約公屋同過渡性房屋有咩分別？', '簡約公屋點申請？', '過渡性房屋點申請？']);
+  turn = await askNow('長者津貼測試', {answer: '可考慮**長者生活津貼**；如入息及資產較低，亦可申請**綜援**。', sources: [
+    {name: '綜合社會保障援助（綜援）計劃', url: pageOf('socsec-cssa')}, {name: '高齡津貼／長者生活津貼', url: pageOf('ssa')}]});
+  assert.deepStrictEqual(await turn.locator('.ask-sources a').allTextContents(), ['高齡津貼／長者生活津貼', '綜合社會保障援助（綜援）計劃'], '合併名稱只寫其中一部分亦算提及');
+  assert.deepStrictEqual(await turn.locator('.ask-more button').allTextContents(), ['高齡津貼／長者生活津貼同綜援有咩分別？', '高齡津貼／長者生活津貼點申請？', '綜援點申請？'], '不同範疇但性質相近，亦問分別');
+  turn = await askNow('書簿及熱線測試', {answer: '如遇家庭危機，可致電**向晴熱線 18288**。中學生可申請**學校書簿津貼、學生車船津貼及上網費津貼**；應考文憑試可申請**香港中學文憑考試考試費減免**。', sources: [
+    {name: '家庭危機支援中心（向晴軒）', url: pageOf('fam-fcsc')}, {name: '學校書簿津貼、學生車船津貼及上網費津貼', url: pageOf('edu-school-grants')}, {name: '香港中學文憑考試考試費減免', url: pageOf('edu-dse')}]});
+  assert.deepStrictEqual(await turn.locator('.ask-more button').allTextContents(), ['學校書簿津貼、學生車船津貼及上網費津貼點申請？', '香港中學文憑考試考試費減免點申請？'],
+    '危機及情緒支援熱線一類不列；互相配合的同範疇服務不問分別');
 
   // 錯誤：顯示原因，並把問題放回輸入框
   reply = {status: 429, body: {detail: 'Too many requests'}};

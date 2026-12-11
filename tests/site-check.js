@@ -180,6 +180,32 @@ const shots = process.argv[2];
   assert.ok((await h2s()).includes("學校書簿津貼、學生車船津貼及上網費津貼"), "教育範疇結果");
   assert.ok(!new URL(p.url()).searchParams.get("fund"), "冇自費服務的範疇不帶 fund");
   assert.strictEqual(new URL(p.url()).searchParams.get("t"), "school", "分流題答案帶到結果頁");
+  // 不清楚選哪一項：第 2 步介紹毋須轉介的社工及熱線，不再追問需要；返回第 1 步保留選擇
+  await open("need.html");
+  await p.getByRole("radio", { name: "不清楚，想先找人商量" }).check();
+  await p.getByRole("button", { name: "下一步" }).click();
+  await p.waitForSelector("#start-calls");
+  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "可以先找社工商量");
+  assert.deepStrictEqual(await h2s(), ["綜合家庭服務中心", "長者地區中心／長者鄰舍中心", "想先打電話查詢？"], "不清楚：綜合家庭服務中心、長者中心及熱線");
+  assert.strictEqual(await p.getByRole("checkbox").count(), 0, "不清楚時不追問需要");
+  for (const n of ["23432255", "182183"]) assert.ok(await p.locator(`[role=main] a[href="tel:${n}"]`).isVisible(), `熱線 ${n}`);
+  assert.ok(await p.locator('[role=main] a[href="service-youth-ifs.html"]').count(), "連到綜合家庭服務頁");
+  await noOverflow("need.html 不清楚");
+  await p.goBack(); await p.waitForTimeout(200);
+  assert.ok(await p.getByRole("radio", { name: "不清楚，想先找人商量" }).isChecked(), "返回第 1 步保留「不清楚」");
+  // 按瀏覽器「下一頁」回到之前範疇的第 3 步：所選範疇沒有第 3 步，停在第 2 步；返回上一步回到第 1 步
+  await open("need.html");
+  await p.getByRole("radio", { name: "長者需要照顧" }).check();
+  await p.getByRole("button", { name: "下一步" }).click();
+  await p.getByRole("button", { name: "下一步" }).click();
+  await p.waitForSelector("text=第 3 步，共 3 步");
+  await p.goBack(); await p.goBack(); await p.waitForTimeout(200);
+  await p.getByRole("radio", { name: "不清楚，想先找人商量" }).check();
+  await p.goForward(); await p.goForward(); await p.waitForTimeout(200);
+  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "可以先找社工商量", "下一頁不會顯示不存在的第 3 步");
+  assert.match(await p.textContent(".step-position"), /第 2 步，共 2 步/);
+  await p.getByRole("link", { name: "返回上一步" }).click(); await p.waitForTimeout(200);
+  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "你想搵邊方面嘅支援？", "返回上一步回到第 1 步");
   // 分流題：未滿 65 歲，高齡津貼放入摺埋部分並註明原因
   await open("results.html?field=socsec&need=socsec-living&t=no");
   assert.ok(await p.locator('details.more-results h2', { hasText: "高齡津貼／長者生活津貼" }).count(), "未滿 65 歲時高齡津貼摺埋");
