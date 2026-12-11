@@ -23,6 +23,7 @@ const assert = require('node:assert/strict');
       await page.getByRole('navigation',{name:'搜尋例子'}).getByRole('link',{name:word}).click();
       assert.equal(await page.getByRole('searchbox',{name:'搜尋服務'}).inputValue(),word);
       assert.ok(await page.locator('.service-row-main[href="service-'+id+'.html"]').isVisible(),word);
+      assert.ok(await page.locator('.service-row-main[href="service-'+id+'.html"] [lang=en]').isVisible(),word+': search results show the English name');
       assert.ok(!await page.locator('.catalogue-filters').evaluate(el=>el.open));
     }
     await open('index.html');
@@ -31,6 +32,11 @@ const assert = require('node:assert/strict');
     await page.waitForURL(url=>url.searchParams.get('q')==='SCNAMES');
     await page.locator('.service-row-main[aria-label*="統一評估"] [lang=en]').first().waitFor();
 
+    await open('services.html');
+    assert.equal(await page.locator('.service-row-main [lang=en]').count(),0,'browsing without a search keeps rows short');
+    await open('results.html?field=edu&need=edu-post&t=post');
+    assert.equal(await page.locator('#result-edu-tsfs + [lang=en]').textContent(),'Tertiary Student Finance Scheme – Publicly-funded Programmes (TSFS)','result cards show the English name');
+    assert.equal(await page.locator('#result-edu-fasp + [lang=en]').textContent(),'Financial Assistance Scheme for Post-secondary Students (FASP)');
     await open('results.html?field=elderly&need=personal');
     const first = page.locator('.result-entry').first();
     assert.ok(await first.getByText('為何可能合適：').isVisible());

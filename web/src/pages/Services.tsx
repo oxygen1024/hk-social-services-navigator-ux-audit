@@ -128,7 +128,7 @@ export default function Services() {
       </VStack>}
       {sort === 'name' ? (
         <ul className="service-rows">
-          {[...shown].sort((a: any, b: any) => a.name.localeCompare(b.name, 'zh-HK')).map((s: any) => <ServiceRow key={s.id} s={s} showEnglish={/[a-z]/i.test(q)} />)}
+          {[...shown].sort((a: any, b: any) => a.name.localeCompare(b.name, 'zh-HK')).map((s: any) => <ServiceRow key={s.id} s={s} showEnglish={!!q} />)}
         </ul>
       ) : (field ? [field] : FIELDS).map((f: any) => {
         const fieldCats = CATEGORIES.filter(([, , fid]: string[]) => fid === f.id);
@@ -150,7 +150,7 @@ export default function Services() {
               return (
                 <VStack key={cat} gap={2}>
                   <Heading level={field ? 2 : 3} id={`cat-${cat}`}>{title}</Heading>
-                  <ul className="service-rows">{items.map((s: any) => <ServiceRow key={s.id} s={s} showEnglish={/[a-z]/i.test(q)} />)}</ul>
+                  <ul className="service-rows">{items.map((s: any) => <ServiceRow key={s.id} s={s} showEnglish={!!q} />)}</ul>
                 </VStack>
               );
             })}
