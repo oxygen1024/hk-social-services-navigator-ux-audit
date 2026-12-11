@@ -19,7 +19,12 @@ const EXAMPLES = [
 type Source = {name: string; url: string};
 type Turn = {q: string; a?: string; sources?: Source[]; error?: string};
 
-const ID_BY_NAME = new Map<string, string>(SERVICES.map((s: any) => [s.name, s.id]));
+// 名稱比對不理空格（例如「照顧者支援專線182 183」）；同一服務可有多個名稱
+const squash = (t: string) => t.replace(/\s+/g, '');
+const ID_BY_NAME = new Map<string, string>(SERVICES.map((s: any) => [squash(s.name), s.id]));
+const NAMES_BY_ID = new Map<string, string[]>(SERVICES.map((s: any) => [s.id, [s.name, s.name.replace(/（[^）]*）/g, ''), ...(s.alias || [])].map(squash)]));
+// 八位數字電話與網頁一樣分組顯示（2343 2255）
+const groupPhones = (t: string) => t.replace(/(^|[^\d$,.])(\d{4})(\d{4})(?![\d,])/g, '$1$2 $3');
 
 function load(): Turn[] {
   try {
@@ -43,7 +48,7 @@ function inline(text: string): ReactNode[] {
     if (bold) return <strong key={i}>{bold[1]}</strong>;
     const link = /^\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)$/.exec(part);
     if (link) return <a key={i} href={link[2]} target="_blank" rel="noopener noreferrer">{link[1]}（另開分頁）</a>;
-    return part.replace(/\*\*/g, '');
+    return groupPhones(part.replace(/\*\*/g, ''));
   });
 }
 
@@ -67,15 +72,20 @@ function Answer({text}: {text: string}) {
   return <>{blocks}</>;
 }
 
-function Sources({sources}: {sources: Source[]}) {
+// 伺服器會交回檢索到的五項服務，其中部分與答案無關。只列答案提及的服務；全部未有提及才列出全部。
+function Sources({sources, answer}: {sources: Source[]; answer: string}) {
   const seen = new Set<string>();
-  const list = sources.filter(s => typeof s?.name === 'string' && !seen.has(s.name) && seen.add(s.name));
+  const all = sources.filter(s => typeof s?.name === 'string').map(s => ({...s, id: ID_BY_NAME.get(squash(s.name))}))
+    .filter(s => { const key = s.id || squash(s.name); return !seen.has(key) && seen.add(key); });
+  const text = squash(answer);
+  const named = all.filter(s => (s.id ? NAMES_BY_ID.get(s.id)! : [squash(s.name)]).some(n => n.length > 1 && text.includes(n)));
+  const list = named.length ? named : all;
   if (!list.length) return null;
-  return <section className="ask-sources" aria-label="答案參考的服務資料">
-    <p>答案參考的服務資料：</p>
+  const label = named.length ? '答案提及的服務' : '答案參考的服務資料';
+  return <section className="ask-sources" aria-label={label}>
+    <p>{label}：</p>
     <ul>{list.map(s => {
-      const id = ID_BY_NAME.get(s.name);
-      if (id) return <li key={s.name}><a href={serviceUrl(id)}>{s.name}</a></li>;
+      if (s.id) return <li key={s.id}><a href={serviceUrl(s.id)}>{s.name}</a></li>;
       return <li key={s.name}>{typeof s.url === 'string' && /^https:\/\//.test(s.url)
         ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}（官方網頁，另開分頁）</a> : s.name}</li>;
     })}</ul>
@@ -181,7 +191,7 @@ export function AskAI() {
             {turn.a !== undefined && <div className="ask-a">
               <span className="ask-sr">AI 整理的答案：</span>
               <Answer text={turn.a} />
-              <Sources sources={turn.sources || []} />
+              <Sources sources={turn.sources || []} answer={turn.a} />
               {!turn.sources?.length && <p>你亦可使用<a href="need.html">按需要找服務</a>，逐步選擇需要。</p>}
             </div>}
             {turn.error && <p className="ask-error">{turn.error}</p>}

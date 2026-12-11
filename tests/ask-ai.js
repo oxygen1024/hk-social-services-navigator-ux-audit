@@ -6,12 +6,14 @@ const assert = require('assert');
 const base = new URL(process.env.SITE_BASE || 'http://localhost:8765/');
 const API = 'https://api.socialservicelazypack.com/chat';
 const ANSWER = {
-  answer: '根據你的情況，可考慮以下服務：\n\n**1. 家居支援服務**\n- 上門提供**膳食**及家居清潔。\n- 資格：60 歲或以上。\n\n<img src=x onerror="window.__xss=1">',
+  answer: '根據你的情況，可考慮以下服務：\n\n**1. 家居支援服務**\n- 上門提供**膳食**及家居清潔。\n- 資格：60 歲或以上。\n\n另可參考未有網頁的服務、危險連結，或致電照顧者支援專線 182 183；社署熱線 23432255。\n\n<img src=x onerror="window.__xss=1">',
   sources: [
     {name: '家居支援服務', url: 'https://www.swd.gov.hk/tc/pubsvc/elderly/cat_commcare/homebase_ccs/index.html'},
     {name: '家居支援服務', url: 'https://www.swd.gov.hk/duplicate'},
     {name: '未有網頁的服務', url: 'https://www.example.gov.hk/page'},
     {name: '危險連結', url: 'javascript:window.__xss=2'},
+    {name: '照顧者支援專線182 183', url: 'https://www.swd.gov.hk/tc/pubsvc/rehab/cat_supportcom/scpd/dhcs'},
+    {name: '鄰里支援幼兒照顧計劃', url: 'https://www.swd.gov.hk/tc/pubsvc/family/'},
   ],
 };
 
@@ -67,8 +69,12 @@ const ANSWER = {
   assert.deepStrictEqual(links, [
     ['家居支援服務', 'service-home-support.html', ''],
     ['未有網頁的服務（官方網頁，另開分頁）', 'https://www.example.gov.hk/page', '_blank'],
-  ]);
+    ['照顧者支援專線182 183', 'service-carer-line.html', ''],
+  ], '只列答案提及的服務，名稱不理空格，同一服務只列一次');
   assert.strictEqual(await panel.locator('.ask-sources li', {hasText: '危險連結'}).locator('a').count(), 0);
+  assert.strictEqual(await panel.locator('.ask-sources', {hasText: '鄰里支援幼兒照顧計劃'}).count(), 0, '答案無提及的服務不列出');
+  assert.match(await panel.locator('.ask-sources > p').textContent(), /答案提及的服務/);
+  assert.match(await panel.locator('.ask-a').first().textContent(), /社署熱線 2343 2255/, '八位電話分組顯示');
 
   // 對話留在同一分頁：轉頁後再開仍見到
   await page.goto(new URL('need.html', base).href);
@@ -82,6 +88,14 @@ const ANSWER = {
   await page.locator('.ask-examples button').first().click();
   await page.waitForSelector('.ask-a');
   assert.strictEqual(await page.locator('.ask-a a[href="need.html"]').count(), 1);
+
+  // 答案沒有提及任何來源：列出全部參考資料
+  reply = {status: 200, body: {answer: '請先聯絡就近中心。', sources: [{name: '長者地區中心／長者鄰舍中心', url: 'https://www.swd.gov.hk/'}]}};
+  await page.fill('.ask-form textarea', '想搵人傾下');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.ask-sources').length === 1);
+  assert.match(await page.locator('.ask-sources > p').textContent(), /答案參考的服務資料/);
+  assert.strictEqual(await page.locator('.ask-sources a[href="service-centres.html"]').count(), 1);
 
   // 錯誤：顯示原因，並把問題放回輸入框
   reply = {status: 429, body: {detail: 'Too many requests'}};
