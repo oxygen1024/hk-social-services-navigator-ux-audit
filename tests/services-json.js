@@ -36,7 +36,7 @@ assert.match(text('socsec-cssa'), /綜援：申請流程：第一步/, '流程�
 assert.match(text('assessment'), /照顧者支援專線，24 小時由社工接聽｜182 183/, '後備熱線');
 assert.match(text('ssa'), /年齡——高齡津貼：70 歲或以上[\s\S]*兩種津貼均須符合：/, '兩種津貼比較');
 for (const id of ['edu-tsfs', 'edu-fasp', 'edu-nls']) {
-  assert.match(text(id), /【TSFS、FASP 及免入息審查貸款有何分別？】[\s\S]*年齡——TSFS（資助課程）：不設年齡限制；FASP（自資課程）：30 歲或以下/, `${id}：專上資助比較表`);
+  assert.match(text(id), /【TSFS、FASP 及免入息審查貸款有何分別？】[\s\S]*年齡——TSFS（公帑資助課程）：不設年齡限制；FASP（自資課程）：30 歲或以下/, `${id}：專上資助比較表`);
 }
 assert.match(text('edu-nls'), /【聯絡】\n學生資助處（免入息審查貸款申請）｜2150 6222/, '免入息審查貸款的查詢電話');
 console.log(`services-json: ${data.count} services passed`);
