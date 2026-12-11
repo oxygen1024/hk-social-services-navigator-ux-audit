@@ -1,5 +1,6 @@
 import {defineConfig} from 'vite';
 import {buildPreviews} from './scripts/static-previews.mjs';
+import {buildServicesJson} from './scripts/rag-export.mjs';
 import react from '@vitejs/plugin-react';
 import {resolve} from 'node:path';
 import {CLOUDFLARE_BEACON_TOKEN, GOOGLE_SITE_VERIFICATION} from './site-config.js';
@@ -35,7 +36,7 @@ export default defineConfig({
         } catch (error) { next(error); }
       });
     },
-    writeBundle() { buildPreviews(resolve(__dirname, '../docs')); },
+    writeBundle() { buildPreviews(resolve(__dirname, '../docs')); buildServicesJson(resolve(__dirname, '../docs')); },
   }],
   build: {
     outDir: '../docs',
