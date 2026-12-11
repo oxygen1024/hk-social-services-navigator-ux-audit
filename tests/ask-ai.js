@@ -6,12 +6,13 @@ const assert = require('assert');
 const base = new URL(process.env.SITE_BASE || 'http://localhost:8765/');
 const API = 'https://api.socialservicelazypack.com/chat';
 const ANSWER = {
-  answer: '根據你的情況，可考慮以下服務：\n\n**1. 家居支援服務**\n- 上門提供**膳食**及家居清潔。\n- 資格：60 歲或以上。\n\n另可參考未有網頁的服務、危險連結，或致電照顧者支援專線 182 183；社署熱線 23432255。\n\n<img src=x onerror="window.__xss=1">',
+  answer: '根據你的情況，可考慮以下服務：\n\n**1. 家居支援服務**\n- 上門提供**膳食**及家居清潔。\n- 資格：60 歲或以上。\n\n另可參考未有網頁的服務、危險連結、外部網站，或致電照顧者支援專線 182 183；社署熱線 23432255。\n\n詳見[綜援指引](https://www.swd.gov.hk/storage/asset/section/296/tc/CSSAG102026(Chi).pdf)及[可疑網站](https://evil.example/a)。網址 https://www.swd.gov.hk/tc/12345678/ 不應分組。\n\n<img src=x onerror="window.__xss=1">',
   sources: [
     {name: '家居支援服務', url: 'https://www.swd.gov.hk/tc/pubsvc/elderly/cat_commcare/homebase_ccs/index.html'},
     {name: '家居支援服務', url: 'https://www.swd.gov.hk/duplicate'},
     {name: '未有網頁的服務', url: 'https://www.example.gov.hk/page'},
     {name: '危險連結', url: 'javascript:window.__xss=2'},
+    {name: '外部網站', url: 'https://evil.example/x'},
     {name: '照顧者支援專線182 183', url: 'https://www.swd.gov.hk/tc/pubsvc/rehab/cat_supportcom/scpd/dhcs'},
     {name: '鄰里支援幼兒照顧計劃', url: 'https://www.swd.gov.hk/tc/pubsvc/family/'},
   ],
@@ -72,9 +73,63 @@ const ANSWER = {
     ['照顧者支援專線182 183', 'service-carer-line.html', ''],
   ], '只列答案提及的服務，名稱不理空格，同一服務只列一次');
   assert.strictEqual(await panel.locator('.ask-sources li', {hasText: '危險連結'}).locator('a').count(), 0);
+  assert.strictEqual(await panel.locator('.ask-sources li', {hasText: '外部網站'}).locator('a').count(), 0, '非政府或網站未引用的網域不成連結');
+  const guide = panel.locator('.ask-a p a[href="https://www.swd.gov.hk/storage/asset/section/296/tc/CSSAG102026(Chi).pdf"]');
+  assert.strictEqual(await guide.textContent(), '綜援指引（另開分頁）', '網址內的括號保留');
+  assert.strictEqual(await panel.locator('.ask-a p a[href^="https://evil.example"]').count(), 0, '答案內可疑網域不成連結');
+  assert.match(await panel.locator('.ask-a').first().textContent(), /可疑網站。網址 https:\/\/www\.swd\.gov\.hk\/tc\/12345678\/ 不應分組/, '網址內數字不分組');
   assert.strictEqual(await panel.locator('.ask-sources', {hasText: '鄰里支援幼兒照顧計劃'}).count(), 0, '答案無提及的服務不列出');
   assert.match(await panel.locator('.ask-sources > p').textContent(), /答案提及的服務/);
   assert.match(await panel.locator('.ask-a').first().textContent(), /社署熱線 2343 2255/, '八位電話分組顯示');
+
+  // 桌面：面板不蓋住頂部選單；在頁面其他位置按 Esc 亦可收起，焦點留在原位
+  const [top, head] = await Promise.all(['.ask-panel', '.care-header'].map(s => page.locator(s).boundingBox()));
+  assert(top.y >= head.y + head.height, '面板在頂部選單下方');
+  await page.locator('h1').first().click();
+  await page.keyboard.press('Escape');
+  assert.strictEqual(await page.locator('.ask-panel').isHidden(), true, '頁面上按 Esc 收起面板');
+  assert.strictEqual(await page.evaluate(() => document.activeElement?.classList.contains('ask-ball')), false, '焦點不跳到掣');
+  // 意見表格（對話框）開啟時按 Esc 只關閉表格
+  await ball.click();
+  await page.locator('.suggestion-ball').click();
+  await page.keyboard.press('Escape');
+  assert.strictEqual(await page.locator('.suggestion-dialog').evaluate(d => d.open), false);
+  assert.strictEqual(await page.locator('.ask-panel').isVisible(), true, '關閉意見表格不收起問答');
+  await page.keyboard.press('Escape');
+
+  // 由瀏覽器快取返回頁面時，重新讀取對話
+  await page.evaluate(() => {
+    const saved = JSON.parse(sessionStorage.getItem('hkcare-ask'));
+    sessionStorage.setItem('hkcare-ask', JSON.stringify([...saved, {q: '在另一頁問的問題', a: '另一頁的答案'}]));
+    dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
+  });
+  await ball.click();
+  await page.waitForFunction(() => document.querySelectorAll('.ask-q').length === 2);
+  await page.keyboard.press('Escape');
+
+  // 損壞的對話紀錄不影響頁面
+  for (const [bad, kept] of [['{bad', 0], ['{"a":1}', 0], ['[{"q":1,"a":"x"},{"q":"未完"},null,{"q":"x","a":"y","sources":"z"},{"q":"可用","a":"答案","sources":[1,null,{"name":5}]}]', 1]]) {
+    await page.evaluate(v => sessionStorage.setItem('hkcare-ask', v), bad);
+    await page.reload();
+    await page.locator('.ask-ball').click();
+    assert.strictEqual(await page.locator('.ask-q').count(), kept, `損壞紀錄 ${bad}`);
+    await page.keyboard.press('Escape');
+  }
+  await page.evaluate(() => sessionStorage.removeItem('hkcare-ask'));
+  await page.reload();
+  await page.locator('.ask-ball').click();
+  await page.fill('.ask-form textarea', '阿嫲一個人住，想有人送飯');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.ask-sources');
+  await page.keyboard.press('Escape');
+
+  // 頂部選單捲走後開啟面板，選單重新出現
+  await page.evaluate(() => scrollTo(0, 900));
+  await page.waitForFunction(() => document.querySelector('.care-header').hasAttribute('data-away'));
+  await page.locator('.ask-ball').click();
+  await page.waitForFunction(() => document.querySelector('.care-header').getBoundingClientRect().top >= 0);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => scrollTo(0, 0));
 
   // 對話留在同一分頁：轉頁後再開仍見到
   await page.goto(new URL('need.html', base).href);
@@ -86,6 +141,7 @@ const ANSWER = {
   // 搵唔到：提示按需要找服務
   reply = {status: 200, body: {answer: '搵唔到相關服務。', sources: []}};
   await page.locator('.ask-examples button').first().click();
+  assert.strictEqual(await page.evaluate(() => document.activeElement?.classList.contains('ask-log')), true, '按例子後焦點留在紀錄區');
   await page.waitForSelector('.ask-a');
   assert.strictEqual(await page.locator('.ask-a a[href="need.html"]').count(), 1);
 
@@ -103,6 +159,7 @@ const ANSWER = {
   await page.locator('.ask-form button[type=submit]').click();
   await page.waitForSelector('.ask-error');
   assert.match(await page.locator('.ask-error').last().textContent(), /一分鐘/);
+  assert.strictEqual(await page.evaluate(() => document.activeElement?.tagName), 'TEXTAREA', '按發問後焦點留在輸入框');
   assert.strictEqual(await page.inputValue('.ask-form textarea'), '第二條問題');
   reply = 'offline';
   await page.locator('.ask-form button[type=submit]').click();
@@ -112,7 +169,23 @@ const ANSWER = {
   // 手機：面板不令頁面橫向捲動，頁尾最後一行不被掣蓋住
   await page.setViewportSize({width: 320, height: 640});
   assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, '320px 無橫向捲動');
+  await page.waitForFunction(() => document.querySelector('.site-footer').inert);
+  const phone = await page.evaluate(() => {
+    const header = document.querySelector('.care-header'), sheet = document.querySelector('.ask-panel');
+    return {header: header.inert, sheet: sheet.inert, gap: sheet.getBoundingClientRect().top - header.getBoundingClientRect().bottom,
+      paused: [...sheet.parentElement.children].filter(el => el !== header && el !== sheet).every(el => el.inert)};
+  });
+  assert.deepStrictEqual({...phone, gap: phone.gap >= 0}, {header: false, sheet: false, gap: true, paused: true}, '手機：面板在選單下方，其餘頁面暫停操作');
+  // 矮螢幕（手機打橫）：面板可捲動到發問掣
+  await page.setViewportSize({width: 640, height: 320});
+  const send = page.locator('.ask-form button[type=submit]');
+  await send.scrollIntoViewIfNeeded();
+  const sendBox = await send.boundingBox();
+  assert(sendBox.y >= 0 && sendBox.y + sendBox.height <= 320, '矮螢幕仍可見發問掣');
+  await page.setViewportSize({width: 320, height: 640});
   await page.keyboard.press('Escape');
+  assert.strictEqual(await page.locator('.ask-panel').isHidden(), true, '手機 Esc 收起面板');
+  assert.strictEqual(await page.evaluate(() => document.querySelector('.site-footer').inert), false, '收起後頁面恢復操作');
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   const last = await page.locator('.site-footer p').last().boundingBox();
   const askBox = await page.locator('.ask-ball').boundingBox();
