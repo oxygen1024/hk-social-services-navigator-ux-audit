@@ -59,3 +59,11 @@ const extraTerms = SERVICES.filter(s => s.field !== 'elderly' && s.en).flatMap(s
   return abbr ? [[s.name.replace(/（.*?）/g, ''), abbr[1]]] : [];
 });
 export const TERMS = [...elderlyData.TERMS, ...extraTerms].sort((a, b) => b[0].length - a[0].length);
+
+// 服務沒有列出聯絡方法時，服務頁顯示的熱線（長者及康復服務：照顧者支援專線；其他：社署熱線）
+const FALLBACK_CARE = [['不知道應聯絡誰？照顧者支援專線，24 小時由社工接聽', '182183', '']];
+const FALLBACK_OTHER = [['不知道應聯絡誰？社署熱線，可查詢福利服務及轉介', '23432255', '']];
+export const serviceContacts = s => s.contacts.length ? s.contacts : (s.field === 'elderly' || s.field === 'rehab' ? FALLBACK_CARE : FALLBACK_OTHER);
+
+// 社區券共同付款：六級長者支付的百分比（社署頁面列明 5%、8%、12%、16%、25%、40%）
+export const COPAY_LEVELS = [5, 8, 12, 16, 25, 40];

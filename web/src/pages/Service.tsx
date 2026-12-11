@@ -13,14 +13,11 @@ import {ServiceDiagram} from '../diagrams';
 import {CIVIL} from '../civil.js';
 import {comparisonFor} from '../comparisons.js';
 import {SaveButton, useDistrict, DistrictSelector, UnitList} from '../features';
-import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, fieldUrl} from '../catalog.js';
-
-const FALLBACK = [['不知道應聯絡誰？照顧者支援專線，24 小時由社工接聽', '182183', '']];
-const FALLBACK_OTHER = [['不知道應聯絡誰？社署熱線，可查詢福利服務及轉介', '23432255', '']];
+import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, fieldUrl, serviceContacts, COPAY_LEVELS} from '../catalog.js';
 
 // 社區券共同付款：六級（社署頁面列明 5%、8%、12%、16%、25%、40%）
 function CopayChart() {
-  const rows = [5, 8, 12, 16, 25, 40].map((p, i) => ({id: p, level: i + 1, p}));
+  const rows = COPAY_LEVELS.map((p, i) => ({id: p, level: i + 1, p}));
   return (
     <VStack gap={1}>
       <Text weight="bold">社區券六個共同付款級別：長者及政府分別支付的比例</Text>
@@ -187,7 +184,7 @@ export default function Service() {
       {UNIT_KINDS[s.id] && <NearbyUnits kinds={UNIT_KINDS[s.id]} />}
 
       <section id="service-contacts" tabIndex={-1} aria-label="聯絡"><Block title="聯絡">
-        <Calls items={s.contacts.length ? s.contacts : (s.field === 'elderly' || s.field === 'rehab' ? FALLBACK : FALLBACK_OTHER)} />
+        <Calls items={serviceContacts(s)} />
         {s.links.length > 0 && <List listStyle="disc">{s.links.map(([t, u]: string[]) => <ListItem key={u} label={<Link href={contentLink(u)} target={/^https?:/.test(u) ? '_blank' : undefined} rel={/^https?:/.test(u) ? 'noopener noreferrer' : undefined} hasUnderline>{t}{/^https?:/.test(u) && '（外部網站，另開分頁）'}</Link>} />)}</List>}
       </Block></section>
 

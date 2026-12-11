@@ -1,10 +1,12 @@
 // 流程圖（按 diagram-design 規則繪製：直角連線、每圖最多 9 個節點、只有 1 個重點節點）
 // 所有內容取自社署網頁及單張；圖中每句亦以 <desc> 提供文字版本，方便讀屏軟件。
 import type {ReactNode} from 'react';
+import {FLOWS, FLOW_FOR} from './diagram-text.js';
 
 const W = 320;
 type Tone = 'step' | 'focal' | 'com' | 'res' | 'none';
 type BoxSpec = {y: number, title: string, lines?: string[], notes?: string[], tone?: Tone, x?: number, w?: number};
+type Flow = {title: string, desc: string, caption?: (string | string[])[]};
 
 // 盒高：標題一行，其後每行 19px，再加上下留白；取 4 的倍數
 const height = (b: BoxSpec) => { const n = (b.lines?.length || 0) + (b.notes?.length || 0); return Math.ceil((39 + 19 * n) / 4) * 4; };
@@ -29,7 +31,8 @@ const Down = ({id, x = 40, y1, y2}: {id: string, x?: number, y1: number, y2: num
 const Branch = ({id, y, x1 = 20, x2 = 40}: {id: string, y: number, x1?: number, x2?: number}) =>
   <line x1={x1} y1={y} x2={x2 - 2} y2={y} className="dg-arrow" markerEnd={`url(#${id}-arrow)`} />;
 
-function Figure({id, title, desc, h, caption, children}: {id: string, title: string, desc: string, h: number, caption?: ReactNode, children: ReactNode}) {
+function Figure({id, flow, h, children}: {id: string, flow: Flow, h: number, children: ReactNode}) {
+  const {title, desc, caption} = flow;
   return (
     <figure className="dg-figure">
       <div className="dg-scroll">
@@ -44,7 +47,7 @@ function Figure({id, title, desc, h, caption, children}: {id: string, title: str
           {children}
         </svg>
       </div>
-      {caption && <figcaption>{caption}</figcaption>}
+      {caption && <figcaption>{caption.map((part, i) => Array.isArray(part) ? <a key={i} href={part[1]}>{part[0]}</a> : part)}</figcaption>}
     </figure>
   );
 }
@@ -63,9 +66,7 @@ function LongTermCare() {
   const mid = (s: BoxSpec) => s.y + height(s) / 2;
   const bottom = f.y + height(f) + 8;
   return (
-    <Figure id={id} h={bottom} title="資助長期護理服務：申請及輪候流程"
-      desc="第一步，長者或家人向醫務社會服務部、綜合家庭服務中心或長者服務單位（例如長者地區中心）的負責工作員提出申請。第二步，接受安老服務統一評估，評估員家訪及會面，評估不收費。第三步，負責工作員解釋評估結果及已配對的服務，結果有效 12 個月。評估未確定有長期護理需要的，不能申請資助長期護理服務；配對社區照顧，可輪候體弱長者家居照顧服務或長者日間護理中心／單位，只可申請評估已配對的服務；身體轉差可再評估，如改配院舍，沿用首次輪候社區照顧的申請日期；配對院舍照顧，可輪候護理安老院或護養院，並可同時申請社區照顧服務；開始使用社區照顧服務後，院舍申請會列作非活躍，亦可自願轉為非活躍；恢復為活躍後，按原本的申請日期輪候。"
-      caption={<>評估後如情況或健康出現重大轉變，需要另一類長期護理服務，負責工作員會安排重新評估，或跟進更改輪候服務的類別。資料來源：社署「安老服務統一評估機制」單張（2026 年 4 月）及中央輪候冊統計附註（2026 年 10 月）。各類服務的輪候人數及時間每月更新，見<a href="https://www.swd.gov.hk/tc/pubsvc/elderly/elderly_info/assess/scnam_cwl/">社署統評機制及中央輪候冊網頁</a>。</>}>
+    <Figure id={id} h={bottom} flow={FLOWS.longTermCare}>
       <Down id={id} y1={88} y2={108} />
       <Down id={id} y1={168} y2={188} />
       <line x1={20} y1={248} x2={20} y2={mid(f)} className="dg-spine" />
@@ -91,8 +92,7 @@ function WhereToStart() {
   const place = (b: BoxSpec): BoxSpec => ({...b, x: 128, w: 184});
   const last = rows[rows.length - 1][1];
   return (
-    <Figure id={id} h={last.y + height(last) + 8} title="不知從何開始：先找這裏"
-      desc="任何個人或家庭：綜合家庭服務中心，提供輔導、轉介等服務。長者：長者地區中心或長者鄰舍中心。兒童及青少年：綜合青少年服務中心。殘疾人士：殘疾人士地區支援中心。照顧者：照顧者支援專線 182 183，24 小時。其他查詢：社署熱線 2343 2255。">
+    <Figure id={id} h={last.y + height(last) + 8} flow={FLOWS.whereToStart}>
       <text x={8} y={22} className="dg-head-label">需要協助的是</text>
       <text x={128} y={22} className="dg-head-label">可以先找</text>
       {rows.map(([who, b]) => { const y = b.y + height(b) / 2; return (
@@ -115,9 +115,7 @@ function RehabReferral() {
     notes: ['有住宿需要：按配對類別輪候', '沒有住宿需要：轉介日間或社區支援', '成人住宿可列「非活躍」，保留申請日期']};
   const mid = (s: BoxSpec) => s.y + height(s) / 2;
   return (
-    <Figure id={id} h={d.y + height(d) + 8} title="康復服務中央轉介系統：申請流程"
-      desc="第一步，聯絡醫務社會服務部、綜合家庭服務中心、特殊學校或康復服務的社工。第二步，社工轉介至康復服務中央轉介系統，統一登記及輪候，申請免費。日間服務：由社工轉介登記，編配詳情可向轉介社工查詢。住宿服務：智障或肢體傷殘人士須先接受殘疾人士住宿服務評估；有住宿需要的按配對類別輪候；沒有住宿需要的，社工會轉介日間訓練或社區支援服務；輪候成人住宿服務的人士可申請把個案列為非活躍，保留原來的申請日期。"
-      caption="社區支援服務可直接向服務單位申請，毋須經中央轉介系統。資料來源：社署康復服務中央轉介系統網頁。">
+    <Figure id={id} h={d.y + height(d) + 8} flow={FLOWS.rehabReferral}>
       <Down id={id} y1={88} y2={108} />
       <line x1={20} y1={168} x2={20} y2={mid(d)} className="dg-spine" />
       <Branch id={id} y={mid(c)} />
@@ -136,9 +134,7 @@ function Cssa() {
   const c: BoxSpec = {y: 204, title: '③ 向社會保障辦事處申請', lines: ['親身、電話、傳真、電郵、郵遞或網上；', '亦可由政府部門或非政府機構轉介']};
   const d: BoxSpec = {y: 304, title: '④ 約見及家訪', lines: ['社署職員查核實際情況及資料']};
   return (
-    <Figure id={id} h={d.y + height(d) + 8} title="綜援：申請流程"
-      desc="第一步，先看三項條件：居港，取得香港居民身份不少於 1 年，並在取得身份後在港總共居住滿 1 年；入息，家庭每月可評估總入息低於綜援認可的每月需要總額；資產，不超過社署所定限額。第二步，準備身份、住屋開支、資產等證明文件。第三步，向住址所屬的社會保障辦事處申請，可親身、電話、傳真、電郵、郵遞或網上申請，亦可由政府部門或非政府機構轉介。第四步，社署職員約見及家訪，查核實際情況及資料。"
-      caption="18 歲以下的香港居民可獲豁免居港 1 年的規定。15 至 59 歲身體健全的申請人，如失業或工作入息／時數少於社署標準，須參加自力更生支援計劃。申請不收費。資料來源：社署綜援網頁及「申請時須提供的證明文件」。">
+    <Figure id={id} h={d.y + height(d) + 8} flow={FLOWS.cssa}>
       <Down id={id} y1={104} y2={124} />
       <Down id={id} y1={184} y2={204} />
       <Down id={id} y1={284} y2={304} />
@@ -147,10 +143,8 @@ function Cssa() {
   );
 }
 
-const BY_SERVICE: Record<string, () => ReactNode> = {
-  assessment: LongTermCare, 'frail-home': LongTermCare, daycare: LongTermCare, 'subsidised-rc': LongTermCare,
-  'rehab-crs': RehabReferral, 'socsec-cssa': Cssa,
-};
+const COMPONENTS: Record<string, () => ReactNode> = {longTermCare: LongTermCare, rehabReferral: RehabReferral, cssa: Cssa};
+const BY_SERVICE: Record<string, () => ReactNode> = Object.fromEntries(Object.entries(FLOW_FOR).map(([id, flow]) => [id, COMPONENTS[flow]]));
 export const hasDiagram = (id: string) => !!BY_SERVICE[id];
 export const ServiceDiagram = ({id}: {id: string}) => { const D = BY_SERVICE[id]; return D ? <D /> : null; };
 export {WhereToStart};
