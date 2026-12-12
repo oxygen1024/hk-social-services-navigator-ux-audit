@@ -108,7 +108,7 @@ export const SERVICES = [
     needs: ["health-drug"],
     what: "醫管局透過兩項基金為有經濟困難的病人提供安全網，資助非常昂貴的自費藥物及新科技費用。",
     rule: "適用於：",
-    who: ["符合**特定臨床準則**的病人（由醫生決定）", "並通過**經濟審查**"],
+    who: ["符合**特定臨床準則**的病人（由醫生決定）", "並通過**經濟審查**", "並符合身份規定：病人須為《醫院管理局條例》訂定的「**符合資格人士**」；特定極度昂貴藥物只適用於《入境條例》下的**香港永久性居民**"],
     free: ["撒瑪利亞基金：資助治療過程中需要、但不屬公立醫院標準收費的新科技及藥物", "關愛基金醫療援助計劃：資助尚未納入撒瑪利亞基金的特定自費癌症藥物等"],
     helps: ["資助昂貴藥物及醫療項目的費用"],
     steps: [
@@ -139,7 +139,7 @@ export const SERVICES = [
       "一次性非藥物項目另設入息限額及資產審查，詳情請向醫務社工查詢。",
     ],
     contacts: [SWD_LINE],
-    links: [["醫務社會服務", "service.html?id=health-mss"], ["撒瑪利亞基金經濟審查（醫管局）", "https://www.ha.org.hk/haho/ho/sf/sf_fa_b5.htm"]],
+    links: [["醫務社會服務", "service.html?id=health-mss"], ["撒瑪利亞基金經濟審查（醫管局）", "https://www.ha.org.hk/haho/ho/sf/sf_fa_b5.htm"], ["醫管局：撒瑪利亞基金申請資格", "https://www.ha.org.hk/visitor/ha_view_content.asp?Content_ID=212018&Lang=CHIB5&Dimension=100&Ver=HTML"], ["醫管局：關愛基金醫療援助項目申請資格", "https://www.ha.org.hk/visitor/ha_view_content.asp?Content_ID=208079&Lang=CHIB5&Dimension=100&Ver=HTML"]],
     ask: ["醫生建議的藥物是否屬安全網項目？", "病人需要分擔多少？"],
     source: HA + "/hadf/tc/Safety-Net.html",
     checked: CHECKED,
