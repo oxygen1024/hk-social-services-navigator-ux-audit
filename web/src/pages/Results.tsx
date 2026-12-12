@@ -7,7 +7,7 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {Page, Calls, Tags, useTerms} from '../ui';
 import {SaveButton} from '../features';
 import {TRIAGE} from '../triage.js';
-import {CATEGORIES, NEEDS, NEEDS_BY_FIELD, SERVICES, ENTRY, FIELD_BY_ID, TERMS, fieldUrl, serviceUrl} from '../catalog.js';
+import {CATEGORIES, NEEDS, NEEDS_BY_FIELD, SERVICES, ENTRY, FIELD_BY_ID, TERMS, fieldUrl, serviceUrl, withAbbr} from '../catalog.js';
 
 // 沒有專屬電話的服務，以 182 183 作最後一步（社署頁面：提供資訊、諮詢及轉介）
 const FALLBACK = [['不知道應聯絡誰？照顧者支援專線，24 小時由社工接聽', '182183', '']];
@@ -86,7 +86,7 @@ export default function Results() {
         <VStack gap={4} key={s.id}>
           <article className="result-entry" aria-labelledby={'result-' + s.id}>
             <VStack gap={2}>
-              <Heading level={2} id={'result-' + s.id}><Link href={detail(s.id)} hasUnderline type="inherit">{s.name}</Link></Heading>
+              <Heading level={2} id={'result-' + s.id}><Link href={detail(s.id)} hasUnderline type="inherit">{withAbbr(s)}</Link></Heading>
               <Text color="secondary" lang="en">{s.en}</Text>
               {!fieldOnly && <Text><Text weight="bold">為何可能合適：</Text>{reason(s)}。</Text>}
               {why.get(s.id)?.tri?.fit === -1 && <Text color="secondary"><Text weight="bold">須留意：</Text>{why.get(s.id).tri.note}</Text>}

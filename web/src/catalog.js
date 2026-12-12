@@ -60,6 +60,27 @@ const extraTerms = SERVICES.filter(s => s.field !== 'elderly' && s.en).flatMap(s
 });
 export const TERMS = [...elderlyData.TERMS, ...extraTerms].sort((a, b) => b[0].length - a[0].length);
 
+// 結果頁標題旁的英文簡稱：只列官方英文網頁為該服務本身所用的簡稱（2026 年 12 月核對）。
+// 官方沒有簡稱的服務不加；名稱本身已有簡稱的（例如 NLSFT／NLSPS、ChildPRO）亦不重複。
+const ABBR = {
+  assessment: 'SCNAMES／CWL', centres: 'DECC／NEC', ste: 'STE', 'home-support': 'HSS', 'frail-home': 'HCS for Frail Elderly Persons',
+  ccsv: 'CCSV', daycare: 'DE／DCU', rcsv: 'RCSV', ssa: 'OAA／OALA',
+  'rehab-crs': 'CRSRehab', 'rehab-dsc': 'DSC', 'rehab-iccmw': 'ICCMW', 'rehab-eetc': 'EETC', 'rehab-oprs': 'OPRS',
+  'rehab-sccc': 'SCCC', 'rehab-dac': 'DAC', 'rehab-ivrsc': 'IVRSC', 'rehab-rrs': 'RRS', 'rehab-drs': 'DRS', 'rehab-set': 'SET', 'rehab-snt': 'SNT',
+  'youth-icysc': 'ICYSCs', 'youth-school-sw': 'SSW', 'youth-ascp': 'ASCP', 'youth-cyst': 'CYSTs', 'youth-ccpsa': 'CCPSA', 'youth-cdc': 'CDC',
+  'youth-cyc': 'CYCs', 'youth-csss': 'CSSS', 'youth-nsccp': 'NSCCP',
+  'socsec-cssa': 'CSSA', 'socsec-da': 'DA', 'socsec-cleic': 'CLEIC', 'socsec-tava': 'TAVA', 'socsec-sfs': 'SFS', 'socsec-pcssa': 'PCSSA',
+  'socsec-gdfj': 'GD Scheme／FJ Scheme',
+  'fam-fcsc': 'FCSC', 'fam-fcpsu': 'FCPSUs',
+  'edu-school-grants': 'TA／STS／SIA', 'edu-kcfr': 'KCFRS／Grant-KG', 'edu-kgs': 'KGES', 'edu-tsfs': 'TSFS', 'edu-fasp': 'FASP', 'edu-enls': 'ENLS',
+  'edu-nmtss': 'NMTSS', 'edu-sssdp': 'SSSDP', 'edu-cef': 'CEF', 'edu-dae': 'DAEFR／DYJFR／FAEAEC', 'edu-dse': 'EFR', 'edu-eslasg': 'ESLASG',
+  'health-sf': 'SF／CCF', 'health-hcv': 'EHVS', 'health-ehc': 'EHCs', 'health-cdsp': 'CDSP', 'health-shs': 'SHS', 'health-easy': 'EASY',
+  'housing-prh': 'PRH', 'housing-ras': 'RAS', 'housing-lph': 'LPH', 'housing-th': 'TH',
+  'work-wfa': 'WFA', 'work-erb': 'ERB', 'work-yetp': 'YETP', 'work-epem': 'EPEM', 'work-spd': 'SPD',
+  'support-ptfss': 'PTFSS',
+};
+export const withAbbr = s => (ABBR[s.id] ? `${s.name}（${ABBR[s.id]}）` : s.name);
+
 // 服務沒有列出聯絡方法時，服務頁顯示的熱線（長者及康復服務：照顧者支援專線；其他：社署熱線）
 const FALLBACK_CARE = [['不知道應聯絡誰？照顧者支援專線，24 小時由社工接聽', '182183', '']];
 const FALLBACK_OTHER = [['不知道應聯絡誰？社署熱線，可查詢福利服務及轉介', '23432255', '']];

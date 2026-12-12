@@ -141,8 +141,8 @@ const shots = process.argv[2];
   await p.getByRole("button", { name: "查看結果" }).click();
   await p.waitForSelector("[role=main] h2");
   const titles = await h2s();
-  assert.ok(titles.includes("家居支援服務") && titles.includes("體弱長者家居照顧服務"), titles.join());
-  assert.ok(titles.includes("長者地區中心／長者鄰舍中心"), "必定有長者中心社工");
+  assert.ok(titles.includes("家居支援服務（HSS）") && titles.includes("體弱長者家居照顧服務（HCS for Frail Elderly Persons）"), titles.join());
+  assert.ok(titles.includes("長者地區中心／長者鄰舍中心（DECC／NEC）"), "必定有長者中心社工");
   assert.ok(await p.getByText("暫未收錄自費上門照顧").isVisible());
   assert.ok((await p.textContent("[role=main]")).includes("為何可能合適：你選了「個人照顧」"), "結果卡顯示為何可能合適");
   assert.ok(await p.locator("details.more-results").count(), "最相關 3 項以外的服務摺埋");
@@ -167,7 +167,7 @@ const shots = process.argv[2];
   await p.getByRole("button", { name: "查看結果" }).click();
   await p.waitForSelector("[role=main] h2");
   const rehab = await h2s();
-  assert.ok(rehab.includes("康復服務中央轉介系統") && !rehab.includes("家居支援服務"), rehab.join());
+  assert.ok(rehab.includes("康復服務中央轉介系統（CRSRehab）") && !rehab.includes("家居支援服務（HSS）"), rehab.join());
   // 冇自費服務的範疇：第 2 步直接查看結果，不問資助或自費
   await open("need.html");
   await p.getByRole("radio", { name: "讀書及學費" }).check();
@@ -177,7 +177,7 @@ const shots = process.argv[2];
   await p.getByRole("radio", { name: "小學或中學" }).check();
   await p.getByRole("button", { name: "查看結果" }).click();
   await p.waitForSelector("[role=main] h2");
-  assert.ok((await h2s()).includes("學校書簿津貼、學生車船津貼及上網費津貼"), "教育範疇結果");
+  assert.ok((await h2s()).includes("學校書簿津貼、學生車船津貼及上網費津貼（TA／STS／SIA）"), "教育範疇結果");
   assert.ok(!new URL(p.url()).searchParams.get("fund"), "冇自費服務的範疇不帶 fund");
   assert.strictEqual(new URL(p.url()).searchParams.get("t"), "school", "分流題答案帶到結果頁");
   // 不清楚選哪一項：第 2 步介紹毋須轉介的社工及熱線，不再追問需要；返回第 1 步保留選擇
@@ -236,14 +236,14 @@ const shots = process.argv[2];
   await open("results.html?field=elderly&need=transport");
   assert.ok((await h2s()).includes("長者及合資格殘疾人士公共交通票價優惠計劃（兩蚊兩折）"), "長者交通費");
   await open("results.html?field=rehab&need=rehab-transport");
-  assert.ok((await h2s()).includes("公共交通費用補貼計劃"), "康復交通費");
+  assert.ok((await h2s()).includes("公共交通費用補貼計劃（PTFSS）"), "康復交通費");
   await open("results.html?field=edu&need=edu-transport");
   assert.ok((await h2s()).includes("港鐵學生乘車優惠計劃（學生八達通）"), "學生乘車優惠");
   // 危機需要：結果頁頂部顯示 24 小時熱線
   await open("results.html?field=family&need=family-abuse");
   assert.ok(await p.locator('[role=main] a[href="tel:18288"]').first().isVisible(), "家暴結果要即時顯示熱線");
   await open("results.html?field=socsec&need=socsec-living");
-  assert.ok((await h2s()).includes("高齡津貼／長者生活津貼"), "社會保障結果包括高齡津貼");
+  assert.ok((await h2s()).includes("高齡津貼／長者生活津貼（OAA／OALA）"), "社會保障結果包括高齡津貼");
 
   // 舊連結或打錯的需要代號：須提示，不可靜靜列出整個範疇
   await open("results.html?field=elderly&need=no-such-need");
