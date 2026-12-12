@@ -1,5 +1,6 @@
 // 流程圖（按 diagram-design 規則繪製：直角連線、每圖最多 9 個節點、只有 1 個重點節點）
 // 所有內容取自社署網頁及單張；圖中每句亦以 <desc> 提供文字版本，方便讀屏軟件。
+import {useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {FLOWS, FLOW_FOR} from './diagram-text.js';
 
@@ -33,9 +34,21 @@ const Branch = ({id, y, x1 = 20, x2 = 40}: {id: string, y: number, x1?: number, 
 
 function Figure({id, flow, h, children}: {id: string, flow: Flow, h: number, children: ReactNode}) {
   const {title, desc, caption} = flow;
+  // 流程圖闊過畫面、需要左右捲動時，捲動區才可用鍵盤停留
+  const scroller = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
     <figure className="dg-figure">
-      <div className="dg-scroll" tabIndex={0} role="group" aria-label="流程圖（可左右捲動）">
+      <div ref={scroller} className="dg-scroll" {...(scrolls ? {tabIndex: 0, role: 'group', 'aria-label': '流程圖（可左右捲動）'} : {})}>
         <svg viewBox={`0 0 ${W} ${h}`} width={W} height={h} role="img" aria-labelledby={`${id}-title ${id}-desc`} className="dg">
           <title id={`${id}-title`}>{title}</title>
           <desc id={`${id}-desc`}>{desc}</desc>

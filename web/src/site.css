@@ -310,6 +310,8 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 /* 首個 Tab 位：跳過頁首（AppShell 本身的「跳至內容」排在頁首之後） */
 .skip-link { position: absolute; inset-inline-start: var(--spacing-2); top: var(--spacing-2); z-index: 1000; padding: var(--spacing-2) var(--spacing-3); border-radius: var(--radius-inner); background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; transform: translateY(-300%); }
 .skip-link:focus { transform: none; outline: medium solid var(--color-on-accent); outline-offset: -.3rem; }
+/* Astryx 自帶的「跳至內容」在網站導覽列之後才出現；已由頁首的 .skip-link 取代，避免讀屏軟件讀兩次 */
+[data-testid="skip-to-content"] { display: none; }
 .dg { display: block; width: 100%; min-width: 320px; max-width: 26rem; height: auto; font-family: inherit;
   --dg-ink: var(--color-text-primary); --dg-muted: var(--color-text-secondary); --dg-paper: var(--color-background-surface);
   --dg-rule: var(--color-border-emphasized); --dg-step: light-dark(#f3f5f7, #22262b);

@@ -68,7 +68,8 @@ export const terms = query => {
   const used = keys.filter(k => !keys.some(o => o !== k && o.includes(k)));
   const extra = used.flatMap(k => SYNONYMS[Object.keys(SYNONYMS).find(x => norm(x) === k)].map(norm));
   // 有空格時，每個字詞亦分開搜尋
-  const words = q.split(/\s+/).filter(w => w.length > 1);
+  // 只有附加字的詞（例如「高齡津貼 申請」中的「申請」）不單獨搜尋，以免列出大量無關服務
+  const words = q.split(/\s+/).filter(w => w.length > 1 && w.replace(FILLER, '').length > 0);
   return [...new Set([q, ...words, ...extra])];
 };
 
