@@ -93,7 +93,9 @@ const assert = require('node:assert/strict');
     await open('service-ccsv.html');
     assert.equal(await page.getByRole('columnheader',{name:'級別',exact:true}).count(),1);
     assert.equal(await page.getByRole('progressbar').count(),0);
-    assert.deepEqual(await page.locator('tbody tr').first().locator('td').allInnerTexts(),['1','5%','95%']);
+    // 社區券頁亦有比較表，所以只看有「級別」表頭的共同付款表
+    const copay = page.locator('table', {has: page.getByRole('columnheader',{name:'級別',exact:true})});
+    assert.deepEqual(await copay.locator('tbody tr').first().locator('td').allInnerTexts(),['1','5%','95%']);
     await page.setViewportSize({width:1920,height:1080});
     const width = (await page.locator('[role=main] h1').boundingBox()).width;
     assert.ok(width > 1000 && width < 1300, 'desktop width '+width);

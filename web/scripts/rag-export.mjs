@@ -5,7 +5,7 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {SERVICES, FIELD_BY_ID, CATEGORIES, ROUTES, CHECKED, serviceContacts, COPAY_LEVELS} from '../src/catalog.js';
 import {serviceUrl, contentLink} from '../src/paths.js';
-import {comparisonFor} from '../src/comparisons.js';
+import {comparisonsFor} from '../src/comparisons.js';
 import {FLOWS, FLOW_FOR, captionText} from '../src/diagram-text.js';
 import {SYNONYMS} from '../src/search.js';
 
@@ -51,10 +51,10 @@ function flow(id) {
   return f && [`${f.title}：${f.desc}`, captionText(f.caption)];
 }
 
-function guide(id) {
-  const g = comparisonFor(id);
-  return g && section(g.title, g.intro, table(g.table), bullets(g.notes),
-    `資料來源：${g.sources.map(cite).join('；')}。最近核對日期：${g.checked}`);
+// 一項服務可以有幾個比較表，全部輸出
+function guides(id) {
+  return comparisonsFor(id).map(g => section(g.title, g.intro, table(g.table), bullets(g.notes),
+    `資料來源：${g.sources.map(cite).join('；')}。最近核對日期：${g.checked}`)).filter(Boolean).join('\n\n');
 }
 
 export function serviceText(s) {
@@ -71,7 +71,7 @@ export function serviceText(s) {
     section('服務如何提供幫助？', s.elderPoints ? bullets(s.elderPoints) : s.elder, s.carer && `對家人／照顧者：${plain(s.carer)}`, bullets(s.helps)),
     section('常見誤解', (s.myths || []).map(([claim, fact]) => `- 「${plain(claim)}」：${plain(fact)}`).join('\n'),
       s.myths && s.mythSources?.length && `資料來源：${s.mythSources.map(cite).join('；')}`),
-    guide(s.id),
+    guides(s.id),
     section('最新政策', s.policy && `${plain(s.policy[0])}（${s.policy[2] || '施政報告原文'}：${s.policy[1]}）`),
     // how 是搜尋結果及比較頁顯示的申請摘要
     section('如何申請', flow(s.id), (s.steps || []).map(([title, text], i) => `${i + 1}. ${plain(title)}：${plain(text)}`).join('\n'),

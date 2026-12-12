@@ -11,7 +11,7 @@ import {serviceChecked} from '../reviews.js';
 import {Page, Calls, Tags, DataTable, useTerms, termsIn, VideoCard} from '../ui';
 import {ServiceDiagram} from '../diagrams';
 import {CIVIL} from '../civil.js';
-import {comparisonFor} from '../comparisons.js';
+import {comparisonsFor} from '../comparisons.js';
 import {SaveButton, useDistrict, DistrictSelector, UnitList} from '../features';
 import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, fieldUrl, serviceContacts, COPAY_LEVELS} from '../catalog.js';
 
@@ -70,10 +70,10 @@ export default function Service() {
   const report = () => window.dispatchEvent(new CustomEvent('report-service', {detail: {id: s.id, name: s.name}}));
   const cat = Object.fromEntries(CATEGORIES)[s.cat];
   const others = SERVICES.filter((o: any) => o.cat === s.cat && o.id !== s.id);
-  const guide = comparisonFor(s.id);
+  const guides = comparisonsFor(s.id);
   const sections = [
     ['eligibility','申請資格'], ['examples','適合人士'], ['help','服務內容'],
-    ...(s.myths ? [['myths','常見誤解']] : []), ...(guide ? [['compare','服務比較']] : []), ['apply','申請步驟'],
+    ...(s.myths ? [['myths','常見誤解']] : []), ...(guides.length ? [['compare','服務比較']] : []), ['apply','申請步驟'],
     ...((s.cost || s.costTable || s.chart) ? [['cost', s.costTitle || '收費或資助']] : []), ['service-contacts','聯絡方法'],
   ];
   const bullets = (items: string[]) => <List listStyle="disc">{items.map(t => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>;
@@ -151,7 +151,7 @@ export default function Service() {
         <Text type="supporting" color="secondary">資料來源：{s.mythSources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。</Text>
       </Block>}
 
-      {guide && <Block id="compare" title={guide.title}>
+      {guides.map((guide: any, gi: number) => <Block key={guide.id} id={gi ? `compare-${guide.id}` : 'compare'} title={guide.title}>
         <Text>{guide.intro}</Text>
         <div className="compare-wide"><DataTable rows={guide.table} rich={rich} /></div>
         <div className="compare-cards">{guide.table[0].slice(1).map((name: string, i: number) => (
@@ -160,7 +160,7 @@ export default function Service() {
           </section>))}</div>
         <List listStyle="disc">{guide.notes.map((t: string) => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>
         <Text type="supporting" color="secondary">資料來源：{guide.sources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。最近核對日期 <time dateTime={guide.checked}>{guide.checked}</time>。</Text>
-      </Block>}
+      </Block>)}
 
       {s.policy && <Text><Text weight="bold">最新政策：</Text>{rich(s.policy[0])}<Link href={s.policy[1]} target="_blank" rel="noopener noreferrer" hasUnderline>{s.policy[2] || '施政報告原文'}</Link></Text>}
 
