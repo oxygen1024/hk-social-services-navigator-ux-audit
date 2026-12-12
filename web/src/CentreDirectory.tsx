@@ -10,7 +10,7 @@ function distance([lat, lon]: number[], [otherLat, otherLon]: number[]) {
 }
 const metaByKind = new Map(UNIT_LISTS.map(m => [m.kind, m]));
 const kindOrder = (k: string) => k.startsWith('綜合家庭') ? -1 : UNIT_LISTS.findIndex(m => m.kind === k);
-const isMaOnShan = (u: any) => u.address[0].includes('馬鞍山');
+const inMaOnShan = (u: any, mos: boolean) => u.address.some((a: string) => a.includes('馬鞍山') === mos);
 const normalize = (s: string) => s.normalize('NFKC').replace(/\s/g, '').toLowerCase();
 const generalHours = '星期一至六 09:00–17:00（同類中心一般時間，個別中心或有不同）';
 
@@ -24,9 +24,9 @@ export function UnitList({district, kinds}: {district: string | null; kinds?: st
   const units = useMemo(() => {
     const search = normalize(query);
     if (!district && !origin && !search) return [];
-    return UNITS.filter(u => (!district || u.siteDistrict === district) &&
+    return UNITS.filter(u => (!district || u.siteDistrict === district || u.alsoDistricts?.includes(district)) &&
       (!kindFilter || kindFilter.split('|').includes(u.kind)) &&
-      (district !== '沙田區' || area === 'all' || (area === 'mos') === isMaOnShan(u)) &&
+      (district !== '沙田區' || area === 'all' || inMaOnShan(u, area === 'mos')) &&
       (!search || normalize([u.name, u.agency, ...u.address].join(' ')).includes(search)))
       .sort((a,b) => (origin ? distance(origin, a.point) - distance(origin, b.point) : 0) ||
         kindOrder(a.kind)-kindOrder(b.kind) || a.name.localeCompare(b.name, 'zh-HK'));

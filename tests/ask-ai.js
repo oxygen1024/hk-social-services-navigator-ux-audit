@@ -336,8 +336,8 @@ const ANSWER = {
   };
   const pageOf = id => `https://socialservicelazypack.com/service-${id}.html`;
   let turn = await askNow('子女照顧測試', {answer: '如家長暫時未能照顧子女，社工可轉介**寄養服務**或**兒童住宿照顧服務**。', sources: [
-    {name: '兒童住宿照顧服務', url: pageOf('fam-rcc')}, {name: '寄養服務', url: pageOf('fam-foster')}, {name: '住宿照顧', url: pageOf('rehab-residential')}]});
-  assert.deepStrictEqual(await turn.locator('.ask-sources a').allTextContents(), ['寄養服務', '兒童住宿照顧服務'], '按提及先後排列；「兒童住宿照顧服務」不算提及「住宿照顧」');
+    {name: '兒童住宿照顧服務', url: pageOf('fam-rcc')}, {name: '寄養服務', url: pageOf('fam-foster')}, {name: '殘疾人士住宿照顧服務', url: pageOf('rehab-residential')}]});
+  assert.deepStrictEqual(await turn.locator('.ask-sources a').allTextContents(), ['寄養服務', '兒童住宿照顧服務'], '按提及先後排列；答案沒有提及的「殘疾人士住宿照顧服務」不列出');
   assert.deepStrictEqual(await turn.locator('.ask-more button').allTextContents(), ['寄養服務同兒童住宿照顧服務有咩分別？', '寄養服務點申請？', '兒童住宿照顧服務點申請？']);
   turn = await askNow('劏房測試', {answer: '輪候期間，可申請**簡約公屋**或**過渡性房屋**。', sources: [
     {name: '公共租住房屋（公屋）申請', url: pageOf('housing-prh')}, {name: '簡約公屋', url: pageOf('housing-lph')}, {name: '過渡性房屋', url: pageOf('housing-th')}]});

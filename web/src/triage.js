@@ -6,7 +6,11 @@
 
 const ASSESS_ROUTES = ['assess', 'invite', 'light'];
 const PRE_SCHOOL = ['rehab-eetc', 'rehab-oprs', 'rehab-sccc'];
-const AGE_15 = ['rehab-iccmw', 'rehab-dac', 'rehab-ivrsc', 'rehab-residential', 'rehab-set'];
+// 選「6 歲以下」時的說明：特殊幼兒中心收 2 至 6 歲以下兒童；到校學前康復只限就讀參與服務幼稚園的兒童
+const PRE_SCHOOL_NOTE = {'rehab-sccc': '適合 2 至 6 歲以下兒童（2 歲以下可預早登記）', 'rehab-oprs': '適合就讀參與服務幼稚園的 6 歲以下兒童'};
+const AGE_15 = ['rehab-dac', 'rehab-ivrsc', 'rehab-set'];
+// 暫顧服務：六歲或以上的殘疾人士（部分單位只收 15 歲或以上）
+const AGE_6 = ['rehab-rrs', 'rehab-drs'];
 const AGE_65 = ['ssa', 'socsec-pcssa', 'socsec-gdfj'];
 const EDU_LEVEL = {
   'edu-kcfr': ['kg'], 'edu-kgs': ['kg'],
@@ -27,6 +31,7 @@ export const TRIAGE = {
         return ASSESS_ROUTES.includes(s.route) ? {fit: 1, note: '長者已接受評估，可向社工了解申請或輪候情況'} : null;
       }
       if (s.id === 'assessment' || s.id === 'centres') return {fit: 1, note: '可先由社工安排評估'};
+      if (s.route === 'light') return null; // 家居支援服務可用簡易標準評估工具，毋須先接受統一評估
       return ASSESS_ROUTES.includes(s.route) ? {fit: -1, note: '須先接受安老服務統一評估'} : null;
     },
   },
@@ -35,8 +40,15 @@ export const TRIAGE = {
     options: [['under6', '6 歲以下'], ['6to14', '6 至 14 歲'], ['15plus', '15 歲或以上'], ['unsure', '不清楚']],
     rank(s, a) {
       if (a === 'unsure') return null;
-      if (PRE_SCHOOL.includes(s.id)) return a === 'under6' ? {fit: 1, note: '適合 6 歲以下兒童'} : {fit: -1, note: '只適用於 6 歲以下兒童'};
+      if (PRE_SCHOOL.includes(s.id)) return a === 'under6' ? {fit: 1, note: PRE_SCHOOL_NOTE[s.id] || '適合 6 歲以下兒童'} : {fit: -1, note: '只適用於 6 歲以下兒童'};
+      // 精神健康綜合社區中心：15 歲或以上人士及有精神健康需要的中學生。屬「轉介及社區支援」入口，選 15 歲或以上亦不加分，
+      // 否則會排在所有需要之前；6 至 14 歲不摺埋（中學生可使用）
+      if (s.id === 'rehab-iccmw') return a === 'under6' ? {fit: -1, note: '服務對象為 15 歲或以上人士及有精神健康需要的中學生'} : null;
+      // 住宿照顧：大部分宿舍須年滿 15 歲；輕度智障兒童之家收納 6 至 18 歲的輕度智障兒童（社署住宿照顧類別）
+      if (s.id === 'rehab-residential') return a === '15plus' ? {fit: 1, note: '適合 15 歲或以上人士'}
+        : {fit: -1, note: a === '6to14' ? '大部分宿舍須年滿 15 歲；6 至 18 歲的輕度智障兒童如無法得到家人適當照顧，可經社工轉介申請輕度智障兒童之家' : '只適用於 6 歲或以上人士，大部分宿舍須年滿 15 歲'};
       if (AGE_15.includes(s.id)) return a === '15plus' ? {fit: 1, note: '適合 15 歲或以上人士'} : {fit: -1, note: '只適用於 15 歲或以上人士'};
+      if (AGE_6.includes(s.id)) return a === 'under6' ? {fit: -1, note: '只適用於 6 歲或以上人士（部分單位只收 15 歲或以上）'} : null;
       return null;
     },
   },

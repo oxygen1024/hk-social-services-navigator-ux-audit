@@ -234,7 +234,7 @@ const shots = process.argv[2];
   assert.ok((await p.textContent("[role=main]")).includes("須留意：須年滿 65 歲或以上"), "註明不適用原因");
   // 交通費：長者、康復及學生都列出相關優惠
   await open("results.html?field=elderly&need=transport");
-  assert.ok((await h2s()).includes("長者及合資格殘疾人士公共交通票價優惠計劃（兩蚊兩折）"), "長者交通費");
+  assert.ok((await h2s()).includes("政府長者及合資格殘疾人士公共交通票價優惠計劃（兩蚊兩折）"), "長者交通費");
   await open("results.html?field=rehab&need=rehab-transport");
   assert.ok((await h2s()).includes("公共交通費用補貼計劃（PTFSS）"), "康復交通費");
   await open("results.html?field=edu&need=edu-transport");

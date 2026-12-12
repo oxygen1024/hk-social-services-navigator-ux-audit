@@ -51,6 +51,7 @@ const ROUTES = {
 const SERVICES = [
   {
     id: "assessment", youtube: "Vlseqs3KWss", cat: "entry", name: "安老服務統一評估機制及中央輪候冊", fund: "資助", route: "referral",
+    alias: ["統評機制", "資助長期護理服務中央輪候冊", "安老服務統一評估"],
     needs: [],
     what: "如家人日常起居需要幫手，想申請資助上門照顧、日間護理或院舍，可先找社工。評估員會透過家訪及會面了解長者的生活能力，再由社工解釋可選的服務及輪候安排。",
     rule: "申請以下服務均須先接受此評估：",
@@ -110,7 +111,7 @@ const SERVICES = [
   },
   {
     id: "home-support", youtube: "hkp-NgbLzR0", cat: "home", name: "家居支援服務", fund: "資助", route: "light",
-    alias: ["綜合家居照顧服務"],
+    alias: ["綜合家居照顧服務（普通個案）", "輕度缺損長者家居照顧及支援服務"],
     needs: ["personal", "meals", "home"],
     what: "上門提供膳食、家居清潔、個人照顧及護送服務，讓身體機能**輕度缺損**的長者可繼續在家中生活。",
     rule: "須符合全部條件：",
@@ -158,7 +159,7 @@ const SERVICES = [
   },
   {
     id: "ccsv", youtube: "C7h_L6aGBMU", cat: "home", name: "長者社區照顧服務券（社區券）", fund: "資助＋共同付款", route: "invite",
-    alias: ["社區券"],
+    alias: ["社區券", "長者社區照顧服務券計劃"],
     needs: ["personal", "nursing", "day"],
     what: "政府資助長者**自行選擇**認可服務單位，使用中心服務、上門服務，或同時使用兩者。負擔能力較低的長者可獲較多資助。",
     rule: "須符合全部條件：",
@@ -243,16 +244,16 @@ const SERVICES = [
     who: [
       "**60 歲或以上**",
       "身體及精神狀況適合與其他長者共用生活空間。",
-      "一般由社工轉介。非辦公時間有迫切需要，請看下方特別安排。",
+      "**必須由社工轉介**。非辦公時間有迫切需要，請看下方特別安排。",
     ],
     helps: ["臨時而短暫的住宿照顧", "讓照顧者喘息，減輕照顧壓力"],
     steps: [
-      ["聯絡社工", "致電照顧者支援專線 182 183，或聯絡長者地區中心、長者鄰舍中心、長者活動中心、綜合家庭服務中心／綜合服務中心，或醫院的醫務社會服務部。"],
+      ["聯絡社工", "致電照顧者支援專線 182 183，或聯絡綜合家庭服務中心／綜合服務中心、醫院的醫務社會服務部，或長者地區中心、長者鄰舍中心、家居照顧服務隊、家居照顧及支援服務隊。"],
       ["社工轉介", "由社工作出轉介；空置名額可於社署「暫託服務／緊急住宿空置名額查詢系統」查閱。"],
       ["夜晚或假日急需住宿", "星期一至六下午 5 時至翌日上午 9 時，以及星期日和公眾假期，可透過空置名額查詢系統找設有指定暫託宿位的買位私營院舍，直接致電商討。"],
       ["入住院舍", "按安排短期入住提供指定暫託宿位的院舍。"],
     ],
-    how: "一般請社工轉介。夜晚或假日有迫切住宿需要，可直接聯絡設指定暫託宿位的改善買位計劃私營院舍。",
+    how: "必須由社工轉介。夜晚或假日有迫切住宿需要，可直接聯絡設指定暫託宿位的改善買位計劃私營院舍。",
     costTable: [["宿位類別", "收費"], ["護理安老宿位", "每日 **$62**"], ["合約院舍宿位", "每日 **$62**"], ["護養院宿位", "每日 **$72**"]],
     contacts: [["照顧者支援專線（24 小時）", "182183", ""], ["社署熱線", "23432255", ""]],
     links: [["暫託服務空置名額查詢", "https://www.ves.swd.gov.hk/"]],
@@ -261,7 +262,7 @@ const SERVICES = [
     free: ["由每次申請日向前計 12 個月，通常合共最多可用 42 天，可分開多次使用。每次最少 24 小時。非常特殊情況下，轉介社工可按指引申請延長。"],
     source2: ["https://www.swd.gov.hk/storage/asset/section/730/tc/Respite%20Operational%20Guideline/Respite%20Operational%20Guideline%20%28Mar_2026%29%20tc.pdf", "社署住宿暫託服務運作指引（入住時間）"],
     checked: "2026-11-28",
-    routeLabel: "一般由社工轉介｜非辦公時間有特別安排",
+    routeLabel: "必須由社工轉介｜非辦公時間有特別安排",
   },
   {
     id: "subsidised-rc", youtube: "gAMlETxX5Sw", cat: "residential", name: "資助安老宿位", fund: "資助", route: "assess",
@@ -345,6 +346,7 @@ const SERVICES = [
   },
   {
     id: "private-rc", youtube: "iCwMkFhrey0", cat: "residential", name: "非資助安老宿位", fund: "自費", route: "direct",
+    alias: ["非資助宿位", "自費院舍"],
     needs: ["residential"],
     what: "合約院舍、自負盈虧安老院、私營安老院及部分津助護理安老院舍提供的非資助宿位。",
     rule: "入住條件：",
@@ -413,19 +415,19 @@ const SERVICES = [
   {
     id: "carer-allowance", cat: "carer", name: "為低收入家庭護老者提供生活津貼計劃", fund: "資助", route: "assess",
     needs: ["money", "break"],
-    what: "低收入家庭的護老者每月可申請生活津貼，以補貼生活開支。每月津貼 **$3,000**；照顧多於一名長者最多 **$6,000**（社署申請簡介，2026 年 8 月）。",
+    what: "低收入家庭的護老者每月可申請生活津貼，以補貼生活開支。每月津貼 **$3,000**；同時照顧多於一名合資格長者，並經認可服務單位評估為有能力及適合同時照顧，最多 **$6,000**（社署申請簡介，2026 年 8 月）。",
     rule: "長者及護老者須符合全部條件：",
-    who: ["受照顧長者為**香港居民**並居於香港，經**統一評估**評定適合社區照顧及／或院舍照顧服務，並**仍於中央輪候冊**輪候", "受照顧長者**居於社區**，沒有使用任何院舍照顧服務", "護老者每月提供**最少 80 小時**照顧（照顧多於一名長者，合共最少 120 小時）", "護老者為**香港居民**並居於香港，與長者**沒有僱傭關係**", "護老者**沒有領取**綜援、長者生活津貼或傷殘津貼", "**低收入家庭**：家庭每月入息不超過指定上限，**資產不計算在內**"],
+    who: ["受照顧長者為**香港居民**並居於香港，經**統一評估**評定適合社區照顧及／或院舍照顧服務，並**仍於中央輪候冊**輪候", "受照顧長者**居於社區**，沒有使用任何院舍照顧服務", "護老者須**有能力承擔照顧責任**，每月提供**最少 80 小時**照顧（照顧多於一名長者，合共最少 120 小時）；**未滿 15 歲**、本身經**統一評估**評定適合長期護理服務或**正在中央輪候冊輪候**的人士，以及正輪候指定康復服務、特殊學校寄宿服務或醫院管理局療養服務的人士，均不符合資格", "護老者為**香港居民**並居於香港（經各項**人才入境計劃**來港的人士及其受養人除外），與長者**沒有僱傭關係**", "護老者**沒有領取**綜援、長者生活津貼或傷殘津貼，亦沒有以照顧同一名長者領取殘疾人士照顧者生活津貼", "**低收入家庭**：家庭每月入息不超過指定上限，**資產不計算在內**"],
     free: ["每名長者**只可由一名**護老者申請"],
-    helps: ["每月生活津貼，讓護老者照顧長者繼續在社區生活"],
+    helps: ["每月生活津貼，讓護老者照顧長者繼續在社區生活", "社署把合資格個案轉介至認可服務單位，由社工定期會面及提供護老者支援服務", "每個財政年度可獲發還護老培訓課程及相關開支合共最多 **$1,150**（實報實銷）"],
     steps: [
       ["確認長者資格", "長者須已接受統一評估，並仍於中央輪候冊輪候。"],
       ["準備文件", "護老者、同住家庭成員及長者的身份證明文件副本；「款項付予銀行授權書」（GF 179A）正本；護老者銀行存摺或月結單首頁副本。"],
-      ["遞交申請", "將填妥的申請表連同文件寄回或交回社署照顧者津貼組。"],
+      ["遞交申請", "將填妥的申請表連同文件寄回或交回社署照顧者津貼組。亦可填寫網上申請表格，填寫後須以「智方便+」數碼簽署。"],
     ],
-    how: "向社署照顧者津貼組遞交申請表。",
+    how: "向社署照顧者津貼組遞交申請表，或以網上表格申請。",
     contacts: [["社署照顧者津貼組", "34685636", "星期一至五 9:30–13:00、14:30–17:00（公眾假期除外）"]],
-    links: [["申請簡介及入息上限（PDF）", "https://www.swd.gov.hk/storage/asset/section/1275/EP%20Service%20Brief%20for%20Applicant%20(Traditional%20Chinese)%20(08_2026).pdf"]],
+    links: [["申請簡介及入息上限（PDF）", "https://www.swd.gov.hk/storage/asset/section/1275/EP%20Service%20Brief%20for%20Applicant%20(Traditional%20Chinese)%20(08_2026).pdf"], ["網上申請表格", "https://eform.cefs.gov.hk/form/swd085/tc/"]],
     ask: ["我的家庭每月入息為＿＿，是否符合上限？", "我與長者並非同住，可否申請？"],
     source: SWD + "/cat_careersupp/allowanceforcarersoftheelderly/",
     source2: [SWD + "/cat_careersupp/carersuppo/index.html", "津貼金額見護老者支援頁"],
@@ -444,7 +446,7 @@ const SERVICES = [
   },
   {
     id: "ssa", cat: "money", extraCats: ["socsec-living"], name: "高齡津貼／長者生活津貼", fund: "資助", route: "direct",
-    alias: ["公共福利金"],
+    alias: ["公共福利金", "長生津"],
     needs: ["money", "socsec-living"],
     what: "公共福利金計劃每月發放現金津貼，以應付因年老而引致的特別需要。**高齡津貼毋須審查入息及資產**；長者生活津貼則須審查。",
     rule: "兩種津貼的門檻不同：",
@@ -572,7 +574,7 @@ const EN_NAMES = {
   "emergency-rc": "Emergency Placement",
   "carer-line": "Designated Hotline for Carer Support",
   "carer-allowance": "Scheme on Living Allowance for Carers of Elderly Persons from Low-income Families",
-  ssa: "Old Age Allowance / Old Age Living Allowance (OALA)",
+  ssa: "Old Age Allowance (OAA) / Old Age Living Allowance (OALA)",
 };
 SERVICES.forEach((s) => (s.en = EN_NAMES[s.id]));
 
@@ -590,13 +592,14 @@ const TERMS = [
   ["長者院舍照顧服務券", "RCSV"], ["院舍券", "RCSV"],
   ["長者服務券資訊系統", "VISE"],
   ["長者日間護理中心", "DE / DCU"], ["日間護理中心", "DE / DCU"],
+  ["日間暫託服務", "Day Respite Service"], ["住宿暫託服務", "Residential Respite Service"],
   ["日間暫託", "Day Respite Service"], ["住宿暫託", "Residential Respite Service"],
   ["緊急住宿服務", "Emergency Placement"],
-  ["護理安老院", "Care and Attention Home"], ["護養院", "Nursing Home"],
+  ["護理安老院舍", "Care and Attention Home"], ["護理安老院", "Care and Attention Home"], ["護養院", "Nursing Home"],
   ["改善買位計劃", "Enhanced Bought Place Scheme"],
   ["照顧者支援專線", "Designated Hotline for Carer Support"],
   ["高齡津貼", "Old Age Allowance"], ["長者生活津貼", "OALA"], ["公共福利金", "SSA"], ["綜援", "CSSA"],
-  ["社署", "SWD"],
+  ["社署署長法團", "Director of Social Welfare Incorporated"], ["社署", "SWD"],
 ];
 
 export { CHECKED, CENTRE_LIST, NEEDS, CATEGORIES, ROUTES, SERVICES, TERMS };

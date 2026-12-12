@@ -83,6 +83,8 @@ export default function Service() {
     <div className="table-narrow">{split.map(cols => <DataTable key={cols.join()} rows={rows.map(r => cols.map(c => r[c]))} rich={rich} />)}</div>
   </> : <DataTable rows={rows} rich={rich} />;
 
+  // 「其他名稱」只列標題以外的名稱（例如傷殘津貼的兩類津貼已在標題內）
+  const otherNames = (s.alias || []).filter((a: string) => !s.name.includes(a));
   return (
     <Page current={current} title={s.name}>
       <header className="service-heading">
@@ -114,14 +116,14 @@ export default function Service() {
       <section className="service-eligibility" aria-labelledby="eligibility">
         <Heading level={2} id="eligibility">門檻：誰可以使用？</Heading>
         <VStack gap={3}>
-          <Text>{s.rule}</Text>
+          <Text>{rich(s.rule)}</Text>
           {s.compareTable && <><DataTable rows={s.compareTable} rich={rich} /><Text>兩種津貼均須符合：</Text></>}
           <List listStyle="disc">
             {(s.whoBoth || s.who).map((w: string) => <ListItem key={w} label={<Text>{rich(w)}</Text>} />)}
           </List>
           {s.eligibilityTable && <DataTable rows={s.eligibilityTable} rich={rich} />}
           {s.eligibilityMore && <><Text>{rich(s.eligibilityMore.lead)}</Text>{s.eligibilityMore.tables.map((rows: string[][]) => <DataTable key={rows[0][0]} rows={rows} rich={rich} />)}{s.eligibilityMore.notes && bullets(s.eligibilityMore.notes)}</>}
-          {s.free && <><Heading level={3}>須留意</Heading>{bullets(s.free)}</>}
+          {s.free?.length > 0 && <><Heading level={3}>須留意</Heading>{bullets(s.free)}</>}
           <Text type="supporting" color="secondary">以上是{s.org || '社署'}網頁列明的條件，最終由負責部門、社工或服務單位核實。</Text>
         </VStack>
       </section>
@@ -133,7 +135,7 @@ export default function Service() {
 
       <Block id="help" title="服務如何提供幫助？">
         <section className="service-help-grid">
-          <section><Heading level={3}>{FIELD_BY_ID[s.field].userLabel}</Heading>
+          <section><Heading level={3}>{s.userLabel || FIELD_BY_ID[s.field].userLabel}</Heading>
             {s.elderPoints ? bullets(s.elderPoints) : <Text>{rich(s.elder)}</Text>}
           </section>
           <section><Heading level={3}>對家人／照顧者</Heading><Text>{rich(s.carer)}</Text></section>
@@ -195,10 +197,10 @@ export default function Service() {
 
       {s.ask && <Block title="致電時可查詢的問題">{bullets(s.ask)}<Text type="supporting" color="secondary">以上為建議問題，可按實際情況修改。</Text></Block>}
 
-      {(s.note || s.alias) && (
+      {(s.note || otherNames.length > 0) && (
         <Block title="其他資料">
           {s.note && <Text>{rich(s.note)}</Text>}
-          {s.alias && <Text>其他名稱：{s.alias.join('、')}</Text>}
+          {otherNames.length > 0 && <Text>其他名稱：{otherNames.join('、')}</Text>}
         </Block>
       )}
 

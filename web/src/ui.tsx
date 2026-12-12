@@ -48,7 +48,11 @@ export function useTerms(initial: string[] = []) {
 // 名稱內已有的名詞視作已出現
 export const termsIn = (name: string) => TERMS.filter(([zh]: string[]) => name.includes(zh)).map(([, en]: string[]) => en);
 
-export const telText = (n: string) => (n.length === 6 ? `${n.slice(0, 3)} ${n.slice(3)}` : n.length === 8 ? `${n.slice(0, 4)} ${n.slice(4)}` : n);
+// 七位數熱線按官方寫法分組：綜合戒煙熱線 1833 183、平和基金戒賭熱線 183 4633
+const TEL_DISPLAY: Record<string, string> = {'1833183': '1833 183', '1834633': '183 4633'};
+export const telText = (n: string) => TEL_DISPLAY[n] ?? (n.length === 6 ? `${n.slice(0, 3)} ${n.slice(3)}` : n.length === 8 ? `${n.slice(0, 4)} ${n.slice(4)}` : n);
+// WhatsApp 文字支援號碼以 WhatsApp 開啟，其餘撥號
+export const contactLink = (who: string, n: string) => /WhatsApp/.test(who) ? {href: `https://wa.me/852${n}`, text: `WhatsApp ${telText(n)}`} : {href: `tel:${n}`, text: telText(n)};
 
 export function Calls({items}: {items: string[][]}) {
   return (
@@ -58,7 +62,7 @@ export function Calls({items}: {items: string[][]}) {
           key={who + n}
           label={<Text>{who}</Text>}
           description={hours ? <Text color="secondary">{hours}</Text> : undefined}
-          endContent={<Link href={`tel:${n}`} hasUnderline type="large"><Text weight="bold" hasTabularNumbers>{telText(n)}</Text></Link>}
+          endContent={<Link href={contactLink(who, n).href} hasUnderline type="large"><Text weight="bold" hasTabularNumbers>{contactLink(who, n).text}</Text></Link>}
         />
       ))}
     </List>
@@ -184,8 +188,17 @@ export function Page({current, title, children}: {current: string; title?: strin
     window.scrollTo({top: 0, behavior: 'instant'});
     document.querySelector<HTMLAnchorElement>('.care-name')?.focus({preventScroll: true});
   };
+  const skipToMain = (e: {preventDefault(): void}) => {
+    const main = document.getElementById('astryx-app-shell-main');
+    if (!main) return;
+    e.preventDefault();
+    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+    main.focus();
+    main.scrollIntoView();
+  };
   return (
     <>
+    <a className="skip-link" href="#astryx-app-shell-main" onClick={skipToMain}>跳至內容</a>
     <SiteNav />
     <AppShell height="auto">
       <Layout height="auto" contentWidth={1180}>

@@ -43,16 +43,20 @@ export default function Results() {
   const rule = TRIAGE[field];
   const answer = q.get('t') || 'unsure';
   const EASE: Record<string, number> = {direct: 3, light: 2, referral: 1, assess: 0, invite: 0};
+  // 所選需要全部毋須評估時，「未接受評估」不把統一評估及長者中心排前
+  const noAssessNeeded = field === 'elderly' && specific.length > 0 && !inField.some((s: any) => s.needs.some((x: string) => specific.includes(x)) && ['assess', 'invite', 'light'].includes(s.route));
   const ranked = inField.map((s: any) => {
     const matched = s.needs.filter((x: string) => needs.includes(x));
-    const tri = rule && answer !== 'unsure' ? rule.rank(s, answer) : null;
+    const tri = rule && answer !== 'unsure' && !(noAssessNeeded && !matched.length) ? rule.rank(s, answer) : null;
     return {s, matched, tri, score: matched.length * 2 + (tri?.fit || 0) * 3};
   // 分流題只重排已配對需要的服務；額外加入的只限「先向社工查詢」類入口（例如長者中心、統一評估）
   }).filter(h => !picked.length || h.matched.length || h.s.id === entry || (h.tri?.fit === 1 && /entry$/.test(h.s.cat)));
   // 必定保留真人聯絡途徑（各範疇的「不清楚」入口）
   if (entry && !ranked.some(h => h.s.id === entry)) ranked.push({s: SERVICES.find((s: any) => s.id === entry), matched: [], tri: null, score: 0});
+  // 資助方式：「自費（設收費減免）」等亦屬自費；選資助時自費服務排後
+  const selfPay = (s: any) => +s.fund.startsWith('自費');
   ranked.sort((a, b) => +(a.tri?.fit === -1) - +(b.tri?.fit === -1)
-    || (fund === 'self' ? +(b.s.fund === '自費') - +(a.s.fund === '自費') : 0)
+    || (fund === 'self' ? selfPay(b.s) - selfPay(a.s) : fund === 'sub' ? selfPay(a.s) - selfPay(b.s) : 0)
     || b.score - a.score || (EASE[b.s.route] ?? 0) - (EASE[a.s.route] ?? 0));
   const hits = ranked.map(h => h.s);
   const why = new Map(ranked.map(h => [h.s.id, h]));
@@ -109,7 +113,7 @@ export default function Results() {
                 <SaveButton id={s.id} name={s.name} />
                 {s.id === 'centres' && <Button label="按地區找中心" variant="ghost" href="centres.html" />}
               </HStack>
-              {s.contacts.some(([, n]) => n !== genericNumber) && <Calls items={s.contacts.filter(([, n]) => n !== genericNumber)} />}
+              {s.contacts.some(([, n]) => n !== genericNumber || s.id === 'carer-line') && <Calls items={s.contacts.filter(([, n]) => n !== genericNumber || s.id === 'carer-line')} />}
             </VStack>
           </article>
           {i === 0 && needsAssess && (

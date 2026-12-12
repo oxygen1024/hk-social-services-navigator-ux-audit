@@ -7,11 +7,16 @@ import {SERVICES, FIELD_BY_ID, CATEGORIES, ROUTES, CHECKED, serviceContacts, COP
 import {serviceUrl, contentLink} from '../src/paths.js';
 import {comparisonFor} from '../src/comparisons.js';
 import {FLOWS, FLOW_FOR, captionText} from '../src/diagram-text.js';
+import {SYNONYMS} from '../src/search.js';
 
 const origin = 'https://socialservicelazypack.com/';
 const plain = t => String(t ?? '').replaceAll('**', '').trim();
 // 電話號碼與網頁一樣分組顯示（2343 2255、182 182），方便 AI 照抄
-const tel = n => /^\d{6}$/.test(n) ? `${n.slice(0, 3)} ${n.slice(3)}` : /^\d{8}$/.test(n) ? `${n.slice(0, 4)} ${n.slice(4)}` : n;
+// 與網站相同：七位數熱線按官方寫法分組（綜合戒煙熱線 1833 183、平和基金戒賭熱線 183 4633）
+const TEL_DISPLAY = {'1833183': '1833 183', '1834633': '183 4633'};
+const tel = n => TEL_DISPLAY[n] ?? (/^\d{6}$/.test(n) ? `${n.slice(0, 3)} ${n.slice(3)}` : /^\d{8}$/.test(n) ? `${n.slice(0, 4)} ${n.slice(4)}` : n);
+// 「又稱」只列標題以外的名稱，與服務頁的「其他名稱」相同
+const otherNames = s => (s.alias || []).filter(a => !s.name.includes(a));
 const CAT = Object.fromEntries(CATEGORIES.map(([id, label]) => [id, label]));
 const REVIEWS = JSON.parse(readFileSync(new URL('../src/review-dates.json', import.meta.url), 'utf8'));
 // 與服務頁相同：取資料內日期（或預設日期）及覆核紀錄中較新者
@@ -55,7 +60,7 @@ function guide(id) {
 export function serviceText(s) {
   const more = s.eligibilityMore;
   return [
-    [`${s.name}${s.alias?.length ? `（又稱：${s.alias.join('、')}）` : ''}`, s.en && `英文名稱：${s.en}`].filter(Boolean).join('\n'),
+    [`${s.name}${otherNames(s).length ? `（又稱：${otherNames(s).join('、')}）` : ''}`, s.en && `英文名稱：${s.en}`].filter(Boolean).join('\n'),
     section('簡介', s.what),
     // 申請途徑以「；」分隔（「｜」是表格及電話的分隔符號）
     section('費用及申請途徑', [`費用：${s.fund || ''}`, `申請：${(s.routeLabel || ROUTES[s.route] || '').replaceAll('｜', '；')}`].join('\n')),
@@ -100,7 +105,9 @@ export function buildServicesJson(out) {
   }));
   // 最近一次核對資料的日期：問答伺服器可用來判斷是否需要重建索引
   const dates = [...services.map(s => s.checked), ...JSON.stringify(REVIEWS).match(/\d{4}-\d{2}-\d{2}/g) || []].sort();
-  const data = {site: origin, updated: dates.at(-1), count: services.length, services};
+  // 日常用語 → 網站用語（與網站搜尋相同）：問答伺服器可在檢索前把查詢擴闊，例如「傷津」亦搜尋「傷殘津貼」
+  const synonyms = Object.fromEntries(Object.entries(SYNONYMS).map(([k, v]) => [k, [...v]]));
+  const data = {site: origin, updated: dates.at(-1), count: services.length, synonyms, services};
   writeFileSync(join(out, 'services.json'), JSON.stringify(data, null, 1) + '\n');
   return data;
 }

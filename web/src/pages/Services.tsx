@@ -1,4 +1,4 @@
-import {useLayoutEffect, useState} from 'react';
+import {useEffect, useLayoutEffect, useState} from 'react';
 import {VStack, HStack} from '@astryxdesign/core/Layout';
 import {Button} from '@astryxdesign/core/Button';
 import {Text, Heading} from '@astryxdesign/core/Text';
@@ -12,16 +12,16 @@ import {Page, Calls, Tags, VideoCard} from '../ui';
 import {SaveButton, useDistrict, DistrictSelector, UnitList, KindSelector} from '../features';
 import {CATEGORIES, SERVICES, FIELDS, ROUTES, fieldUrl, serviceUrl} from '../catalog.js';
 import {VIDEOS} from '../videos.js';
-import {terms, score} from '../search.js';
+import {terms, score, coreTerms} from '../search.js';
 
 const norm = (v: string) => v.normalize('NFKC').trim().toLowerCase();
-const isSubsidised = (s: any) => s.fund.startsWith('資助') || s.fund.startsWith('免費') || s.fund === '合資格人士免費' || s.fund === '毋須供款';
+const isSubsidised = (s: any) => s.fund.startsWith('資助') || s.fund.startsWith('免費') || s.fund === '合資格人士免費' || s.fund === '毋須供款' || s.fund === '社署服務';
 const isSelfPay = (s: any) => s.fund.startsWith('自費');
 
 function ServiceRow({s, showEnglish}: {s: any; showEnglish: boolean}) {
   return (
     <li className="service-row">
-      <a className="service-row-main" href={serviceUrl(s.id)} aria-label={s.name}>
+      <a className="service-row-main" href={serviceUrl(s.id)}>
         <strong className="service-row-link">{s.name}<ArrowRightIcon aria-hidden="true" /></strong>
         {showEnglish && <Text color="secondary" lang="en">{s.en}</Text>}
         <Tags s={s} />
@@ -43,13 +43,22 @@ export default function Services() {
     if (id.startsWith('cat-')) document.getElementById(id)?.scrollIntoView();
   }, []);
   const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') || '');
+  // 搜尋字眼寫入網址，按「返回」或重新載入時保留
+  useEffect(() => {
+    const p = new URLSearchParams(location.search);
+    if (query) p.set('q', query); else p.delete('q');
+    const next = location.pathname + (p.toString() ? '?' + p : '') + location.hash;
+    if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next);
+  }, [query]);
   const [fund, setFund] = useState('all');
   const [route, setRoute] = useState<string | null>(null);
   const [sort, setSort] = useState('category');
   const [district, setDistrict] = useDistrict();
   const [kind, setKind] = useState('all');
   const q = norm(query);
-  const searchTerms = terms(query);
+  const fullTerms = terms(query);
+  const core = coreTerms(query);
+  const searchTerms = q && core.length && !SERVICES.some((s: any) => score(s, fullTerms) > 0) ? core : fullTerms;
   const shown = SERVICES.filter((s: any) =>
     (!field || [s.cat, ...(s.extraCats || [])].some(cat => fieldCats.includes(cat))) &&
     (!q || score(s, searchTerms) > 0) &&
@@ -90,7 +99,7 @@ export default function Services() {
         <VStack gap={1}>
           <Text weight="bold">排列方式</Text>
           <SegmentedControl label="排列方式" value={sort} onChange={setSort}>
-            <SegmentedControlItem value="category" label="按範疇及類別" />
+            <SegmentedControlItem value="category" label={q ? '按相關程度' : '按範疇及類別'} />
             <SegmentedControlItem value="name" label="按名稱" />
           </SegmentedControl>
         </VStack>
@@ -126,7 +135,11 @@ export default function Services() {
         <Text>可以試試：用較短的字詞或日常用語（例如「送飯」「睇醫生」「交租」），清除上方的篩選，或改用問答按需要找服務。</Text>
         <HStack gap={2} wrap="wrap" className="hero-action"><Button label="按需要找服務" variant="primary" size="lg" href="need.html" /></HStack>
       </VStack>}
-      {sort === 'name' ? (
+      {q && sort === 'category' ? (
+        <ul className="service-rows">
+          {[...shown].sort((a: any, b: any) => score(b, searchTerms) - score(a, searchTerms)).map((s: any) => <ServiceRow key={s.id} s={s} showEnglish />)}
+        </ul>
+      ) : sort === 'name' ? (
         <ul className="service-rows">
           {[...shown].sort((a: any, b: any) => a.name.localeCompare(b.name, 'zh-HK')).map((s: any) => <ServiceRow key={s.id} s={s} showEnglish={!!q} />)}
         </ul>

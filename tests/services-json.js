@@ -14,6 +14,10 @@ assert.match(data.updated, /^\d{4}-\d{2}-\d{2}$/);
 assert.strictEqual(data.count, data.services.length);
 assert.strictEqual(new Set(data.services.map(s => s.id)).size, data.count, '服務 id 不可重複');
 assert.strictEqual(data.count, new Set(pages).size, '每個服務頁都有一項資料');
+// 日常用語對照與網站搜尋相同，問答伺服器可用來擴闊查詢
+assert(Object.keys(data.synonyms || {}).length > 50, '有日常用語對照');
+assert.deepStrictEqual(data.synonyms['老人院'], ['安老宿位', '院舍']);
+for (const [k, v] of Object.entries(data.synonyms)) assert(Array.isArray(v) && v.length && v.every(t => typeof t === 'string' && t), `日常用語「${k}」`);
 for (const s of data.services) {
   const file = s.url.replace(data.site, '');
   assert(existsSync(join(docs, file)), `${s.id}：${file} 不存在`);

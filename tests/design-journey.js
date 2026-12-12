@@ -30,7 +30,7 @@ const assert = require('node:assert/strict');
     await page.getByRole('searchbox',{name:'直接搜尋服務'}).fill('SCNAMES');
     await page.getByRole('searchbox',{name:'直接搜尋服務'}).press('Enter');
     await page.waitForURL(url=>url.searchParams.get('q')==='SCNAMES');
-    await page.locator('.service-row-main[aria-label*="統一評估"] [lang=en]').first().waitFor();
+    await page.locator('.service-row-main', {hasText: '統一評估'}).locator('[lang=en]').first().waitFor();
 
     await open('services.html');
     assert.equal(await page.locator('.service-row-main [lang=en]').count(),0,'browsing without a search keeps rows short');

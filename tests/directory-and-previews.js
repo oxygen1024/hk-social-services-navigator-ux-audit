@@ -46,7 +46,8 @@ const assert = require('node:assert/strict');
     const resultLinks = page.getByRole('link',{name:'了解這項服務'});
     assert.deepEqual((await resultLinks.evaluateAll(as=>as.map(a=>new URL(a.href).pathname.split('/').pop()))).sort(),
       expected.map(s=>'service-'+s.id+'.html').sort());
-    assert.equal(await page.locator('[role=main] a[href="tel:182183"]').count(),1);
+    // 照顧者支援專線的結果卡保留自己的 182 183，頁底「不清楚應聯絡誰？」另列一次
+    assert.equal(await page.locator('[role=main] a[href="tel:182183"]').count(),2);
     await open('results.html?field=elderly&need=personal');
     assert.equal(await page.locator('[role=main] a[href="tel:182183"]').count(),1);
     await open('services.html');
@@ -56,7 +57,7 @@ const assert = require('node:assert/strict');
       await choose('中心類型',list.kind);
       for (const district of DISTRICTS) {
         await choose('地區（18 區）',district);
-        const units = UNITS.filter(u=>u.siteDistrict===district && u.kind===list.kind);
+        const units = UNITS.filter(u=>(u.siteDistrict===district || u.alsoDistricts?.includes(district)) && u.kind===list.kind);
         await page.getByText(district+'：'+units.length+' 間中心',{exact:true}).waitFor();
         const hrefs = await page.locator('.centre-results a[href^="tel:"]').evaluateAll(links=>links.map(a=>a.getAttribute('href').slice(4)).sort());
         assert.deepEqual(hrefs,units.map(u=>u.tel).sort(),list.kind + district);

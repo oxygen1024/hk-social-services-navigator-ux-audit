@@ -35,7 +35,7 @@ function Figure({id, flow, h, children}: {id: string, flow: Flow, h: number, chi
   const {title, desc, caption} = flow;
   return (
     <figure className="dg-figure">
-      <div className="dg-scroll">
+      <div className="dg-scroll" tabIndex={0} role="group" aria-label="流程圖（可左右捲動）">
         <svg viewBox={`0 0 ${W} ${h}`} width={W} height={h} role="img" aria-labelledby={`${id}-title ${id}-desc`} className="dg">
           <title id={`${id}-title`}>{title}</title>
           <desc id={`${id}-desc`}>{desc}</desc>

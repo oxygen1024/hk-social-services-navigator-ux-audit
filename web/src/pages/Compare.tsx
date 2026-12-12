@@ -3,7 +3,7 @@ import {Text, Heading} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
 import {Button} from '@astryxdesign/core/Button';
 import {Table} from '@astryxdesign/core/Table';
-import {Page, telText} from '../ui';
+import {Page, contactLink} from '../ui';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {serviceUrl, canonicalId, SERVICES, ROUTES, FIELD_BY_ID} from '../catalog.js';
 
@@ -25,7 +25,7 @@ export default function Compare() {
     ['申請途徑', (s: any) => <VStack gap={1}><Text weight="bold">{s.routeLabel || ROUTES[s.route]}</Text><Text>{plain(s.how)}</Text></VStack>],
     ['收費或資助', cost],
     ['服務內容', (s: any) => bullets(s.helps)],
-    ['聯絡', (s: any) => s.contacts.length ? <VStack gap={1}>{s.contacts.map(([w, n, hours]: string[]) => <Text key={w + n}>{w}：<Link href={`tel:${n}`} hasUnderline>{telText(n)}</Link>{hours && `（${hours}）`}</Text>)}</VStack> : <Text>請參閱服務頁的單位名單</Text>],
+    ['聯絡', (s: any) => s.contacts.length ? <VStack gap={1}>{s.contacts.map(([w, n, hours]: string[]) => <Text key={w + n}>{w}：<Link href={contactLink(w, n).href} hasUnderline>{contactLink(w, n).text}</Link>{hours && `（${hours}）`}</Text>)}</VStack> : <Text>請參閱服務頁的單位名單</Text>],
   ] as const;
   return (
     <Page current="list.html" title="比較服務">

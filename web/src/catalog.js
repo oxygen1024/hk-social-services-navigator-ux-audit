@@ -67,7 +67,7 @@ const ABBR = {
   ccsv: 'CCSV', daycare: 'DE／DCU', rcsv: 'RCSV', ssa: 'OAA／OALA',
   'rehab-crs': 'CRSRehab', 'rehab-dsc': 'DSC', 'rehab-iccmw': 'ICCMW', 'rehab-eetc': 'EETC', 'rehab-oprs': 'OPRS',
   'rehab-sccc': 'SCCC', 'rehab-dac': 'DAC', 'rehab-ivrsc': 'IVRSC', 'rehab-rrs': 'RRS', 'rehab-drs': 'DRS', 'rehab-set': 'SET', 'rehab-snt': 'SNT',
-  'youth-icysc': 'ICYSCs', 'youth-school-sw': 'SSW', 'youth-ascp': 'ASCP', 'youth-cyst': 'CYSTs', 'youth-ccpsa': 'CCPSA', 'youth-cdc': 'CDC',
+  'youth-icysc': 'ICYSCs', 'youth-school-sw': 'SSW', 'youth-ascp': 'ASCP', 'youth-cyst': 'CYSTs', 'youth-ccpsa': 'CCPSAs', 'youth-cdc': 'CDCs',
   'youth-cyc': 'CYCs', 'youth-csss': 'CSSS', 'youth-nsccp': 'NSCCP',
   'socsec-cssa': 'CSSA', 'socsec-da': 'DA', 'socsec-cleic': 'CLEIC', 'socsec-tava': 'TAVA', 'socsec-sfs': 'SFS', 'socsec-pcssa': 'PCSSA',
   'socsec-gdfj': 'GD Scheme／FJ Scheme',
