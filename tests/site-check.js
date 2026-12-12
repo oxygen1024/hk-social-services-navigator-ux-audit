@@ -206,6 +206,28 @@ const shots = process.argv[2];
   assert.match(await p.textContent(".step-position"), /第 2 步，共 2 步/);
   await p.getByRole("link", { name: "返回上一步" }).click(); await p.waitForTimeout(200);
   assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "你想搵邊方面嘅支援？", "返回上一步回到第 1 步");
+  // 由「修改答案」打開第 2 步：返回上一步到第 1 步；改選步驟較少的範疇後按「下一頁」，不會離開問卷或停在沒有的第 3 步
+  await open("results.html?field=elderly&need=personal");
+  await p.getByRole("link", { name: "修改答案" }).click();
+  await p.waitForSelector("text=第 2 步，共 3 步");
+  await p.getByRole("button", { name: "下一步" }).click();
+  await p.waitForSelector("text=第 3 步，共 3 步");
+  await p.goBack(); await p.waitForTimeout(200);
+  await p.getByRole("link", { name: "返回上一步" }).click(); await p.waitForTimeout(200);
+  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "你想搵邊方面嘅支援？", "修改答案後返回上一步到第 1 步");
+  await p.getByRole("radio", { name: "住屋" }).check();
+  await p.goForward(); await p.waitForTimeout(300);
+  assert.match(new URL(p.url()).pathname, /need\.html$/, "按下一頁不會離開問卷");
+  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "你想搵邊方面嘅支援？", "不會停在沒有的第 3 步");
+  // 重新載入後按「返回」：未選範疇時顯示第 1 步，不顯示空白的第 2 步
+  await open("need.html");
+  await p.getByRole("radio", { name: "長者需要照顧" }).check();
+  await p.getByRole("button", { name: "下一步" }).click();
+  await p.getByRole("button", { name: "下一步" }).click();
+  await p.waitForSelector("text=第 3 步，共 3 步");
+  await p.reload(); await p.goBack(); await p.waitForTimeout(200);
+  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "你想搵邊方面嘅支援？", "未選範疇時顯示第 1 步");
+  assert.ok(!(await p.textContent("[role=main]")).includes("你選擇了：。"), "不顯示空白的第 2 步");
   // 分流題：未滿 65 歲，高齡津貼放入摺埋部分並註明原因
   await open("results.html?field=socsec&need=socsec-living&t=no");
   assert.ok(await p.locator('details.more-results h2', { hasText: "高齡津貼／長者生活津貼" }).count(), "未滿 65 歲時高齡津貼摺埋");

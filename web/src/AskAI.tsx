@@ -30,12 +30,17 @@ const squash = (t: string) => t.replace(/\s+/g, '');
 const ID_BY_NAME = new Map<string, string>(SERVICES.map((s: any) => [squash(s.name), s.id]));
 const ID_BY_PAGE = new Map<string, string>(SERVICES.map((s: any) => [serviceUrl(s.id), s.id]));
 // 合併的名稱（以「／」「及」「、」連接）亦逐部分比對，例如答案只寫「長者生活津貼」或「撒瑪利亞基金」。
-// 只用 4 個字或以上、又不見於其他服務名稱的部分（例如不用「康復服務」「支援中心」）
+// 只用 4 個字或以上、又不見於其他服務名稱的部分（例如不用「康復服務」「支援中心」）；
+// 一般用語不足以代表某項服務，亦不用（例如地址中的「訓練中心」、描述服務的「危機介入」）
+const GENERIC = new Set(['早期教育', '訓練中心', '危機介入', '保護家庭', '兒童服務課', '青年中心', '指定專業', '應用教育文憑']);
 const plainName = (name: string) => name.replace(/（[^）]*）|\s*\([^)]*\)/g, '');
 const OTHER_NAMES = SERVICES.flatMap((s: any) => [plainName(s.name), ...(s.alias || [])].map((name: string): [string, string] => [name, s.id]));
 const parts = (s: any) => plainName(s.name).split(/／|及|、/)
-  .filter((part: string) => part.length >= 4 && !OTHER_NAMES.some(([name, id]) => id !== s.id && name.includes(part)));
+  .filter((part: string) => part.length >= 4 && !GENERIC.has(part) && !OTHER_NAMES.some(([name, id]) => id !== s.id && name.includes(part)));
 const NAMES_BY_ID = new Map<string, string[]>(SERVICES.map((s: any) => [s.id, [s.name, s.name.replace(/（[^）]*）/g, ''), ...parts(s), ...(s.alias || [])].map(squash)]));
+// 伺服器列出的名稱可以是簡稱、別名或合併名稱的一部分（例如「綜援」「長者生活津貼」）；對應多於一項服務的名稱不用
+const ID_BY_ANY = new Map<string, string | null>();
+for (const [id, names] of NAMES_BY_ID) for (const name of names) ID_BY_ANY.set(name, ID_BY_ANY.has(name) && ID_BY_ANY.get(name) !== id ? null : id);
 const BY_ID = new Map<string, any>(SERVICES.map((s: any) => [s.id, s]));
 // 「可以再問」用常用叫法：括號內是簡稱就用簡稱（例如綜援、院舍券），否則去掉括號
 const SHORT = new Map<string, string>(SERVICES.map((s: any): [string, string] =>
@@ -183,7 +188,10 @@ function Table({head, body}: {head?: string[]; body: string[][]}) {
 
 // 表格有兩種寫法，其餘逐行照字顯示：
 // 1. markdown（| 甲 | 乙 |）：分隔行（|---|---|）的上一行是表頭；格內的「\|」是直線
-// 2. 網站資料的寫法（甲｜乙）：連續兩行或以上、每行格數相同。第一行沒有數字或金額才當表頭；只有兩行時須有表頭
+// 2. 網站資料的寫法（甲｜乙，前後可加「｜」）：連續兩行或以上、每行格數相同。第一行是表頭，
+//    除非有格只是數字、金額或電話（例如聯絡電話表）；有分隔行（---｜---）時，分隔行的上一行是表頭。只有兩行時須有表頭
+const SEPARATOR = /^:?-+:?$/;
+const DATA_CELL = /^[$＄]|^[\d,.]+\s*(元|人|歲|%|％|天|日|個月|年)?$|\d{4}\s?\d{4}|\d{3}\s\d{3}/;
 function Answer({text}: {text: string}) {
   const blocks: ReactNode[] = [];
   let items: string[] = [];
@@ -194,13 +202,15 @@ function Answer({text}: {text: string}) {
     if (items.length) blocks.push(<ul key={blocks.length}>{items.map((item, i) => <li key={i}>{inline(item)}</li>)}</ul>);
     items = [];
     const cells = rows.map(row => row.replace(/\\\|/g, '\0').split('|').map(cell => cell.trim().replace(/\0/g, '|')));
-    const sep = cells.findIndex((row, i) => i > 0 && row.every(cell => /^:?-+:?$/.test(cell)));
+    const sep = cells.findIndex((row, i) => i > 0 && row.every(cell => SEPARATOR.test(cell)));
     const start = sep > 0 && sep + 1 < cells.length ? sep - 1 : rows.length;
     rows.slice(0, start).forEach(row => plain('|' + row + '|'));
     if (start < rows.length) blocks.push(<Table key={blocks.length} head={cells[start]} body={cells.slice(sep + 1)} />);
     rows = [];
-    const grid = wide.map(row => row.split('｜').map(cell => cell.trim()));
-    const head = !/[\d$＄]/.test(wide[0] || '');
+    const all = wide.map(row => row.split('｜').map(cell => cell.trim()));
+    const isSep = (row: string[]) => row.every(cell => SEPARATOR.test(cell));
+    const grid = all.filter(row => !isSep(row));
+    const head = (all.length > 1 && isSep(all[1])) || (!!grid.length && !all.some(isSep) && !grid[0].some(cell => DATA_CELL.test(cell)));
     if (grid.length > 1 && grid.every(row => row.length === grid[0].length) && (head || grid.length > 2)) {
       blocks.push(<Table key={blocks.length} head={head ? grid[0] : undefined} body={head ? grid.slice(1) : grid} />);
     } else wide.forEach(plain);
@@ -212,12 +222,12 @@ function Answer({text}: {text: string}) {
     if (row) { if (items.length || wide.length) flush(); rows.push(row[1]); continue; }
     if (rows.length) flush();
     const bullet = /^[-*•・]\s+(.+)$/.exec(line);
-    if (!bullet && line.includes('｜')) { if (items.length) flush(); wide.push(line); continue; }
+    const heading = /^#{1,6}\s+(.+)$/.exec(line);
+    if (!bullet && !heading && line.includes('｜')) { if (items.length) flush(); wide.push(line.replace(/^｜|｜$/g, '')); continue; }
     if (wide.length) flush();
     if (bullet) { items.push(bullet[1]); continue; }
     flush();
     if (!line || /^[-*_]{3,}$/.test(line)) continue;
-    const heading = /^#{1,6}\s+(.+)$/.exec(line);
     blocks.push(<p key={blocks.length}>{heading ? <strong>{inline(heading[1])}</strong> : inline(line)}</p>);
   }
   flush();
@@ -231,7 +241,7 @@ function listed(sources: Source[], answer: string): {all: Listed[]; named: Liste
   const seen = new Set<string>();
   const all: Listed[] = sources.filter(s => typeof s?.name === 'string').map(s => {
     const to = safeLink(s.url);
-    const id = ID_BY_NAME.get(squash(s.name)) || (to?.internal ? ID_BY_PAGE.get(to.href) : undefined);
+    const id = ID_BY_NAME.get(squash(s.name)) || ID_BY_ANY.get(squash(s.name)) || (to?.internal ? ID_BY_PAGE.get(to.href) : undefined);
     return {...s, to, id, key: id || squash(s.name), at: Infinity};
   }).filter(s => !seen.has(s.key) && seen.add(s.key));
   const found = mentions(answer, all.map(s => [squash(s.name), s.key]));

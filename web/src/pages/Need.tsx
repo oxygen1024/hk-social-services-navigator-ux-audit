@@ -56,13 +56,20 @@ export default function Need() {
   const askTriage = !!TRIAGE[field];
   const askFund = !!field && hasSelfPay(field);
   const total = askTriage || askFund ? 3 : 2;
-  // 按瀏覽器「下一頁」可能回到之前所選範疇的第 3 步；現在所選的範疇沒有第 3 步，就停在最後一步
-  const shown = Math.min(step, total);
+  // 未選範疇時（例如重新載入後按「返回」）一律顯示第 1 步
+  const shown = field ? Math.min(step, total) : 1;
+  const lastStep = useRef(total);
+  lastStep.current = total;
 
   // 每一步記入瀏覽器歷史，按「返回」會回到上一步而不是離開問卷
   useEffect(() => {
     history.replaceState({...history.state, step}, '');
-    const back = (e: PopStateEvent) => { moved.current = true; setStepState(e.state?.step || 1); };
+    const back = (e: PopStateEvent) => {
+      const to = e.state?.step || 1;
+      // 按瀏覽器「下一頁」可能回到之前所選範疇的第 3 步；現在所選的範疇沒有這一步，就退回上一頁，不停在沒有顯示的一步
+      if (to > lastStep.current) { history.back(); return; }
+      moved.current = true; setStepState(to);
+    };
     addEventListener('popstate', back);
     return () => removeEventListener('popstate', back);
   }, []);
@@ -72,9 +79,8 @@ export default function Need() {
   }, [step]);
   const setStep = (n: number) => { moved.current = true; history.pushState({step: n, fromWizard: true}, ''); setStepState(n); scrollTo(0, 0); };
   const previous = () => {
-    // 停在最後一步時，返回要略過沒有顯示的那一步
-    if (history.state?.fromWizard) { history.go(shown - step - 1); return; }
-    // An edit link or bookmark can open step 2 without a previous question in history.
+    if (history.state?.fromWizard) { history.back(); return; }
+    // 由「修改答案」連結或書籤直接打開第 2 步時，歷史紀錄中沒有第 1 步
     moved.current = true;
     history.replaceState({step: 1}, '', 'need.html');
     setStepState(1);

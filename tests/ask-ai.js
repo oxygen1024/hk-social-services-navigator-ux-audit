@@ -351,6 +351,26 @@ const ANSWER = {
     {name: '家庭危機支援中心（向晴軒）', url: pageOf('fam-fcsc')}, {name: '學校書簿津貼、學生車船津貼及上網費津貼', url: pageOf('edu-school-grants')}, {name: '香港中學文憑考試考試費減免', url: pageOf('edu-dse')}]});
   assert.deepStrictEqual(await turn.locator('.ask-more button').allTextContents(), ['學校書簿津貼、學生車船津貼及上網費津貼點申請？', '香港中學文憑考試考試費減免點申請？'],
     '危機及情緒支援熱線一類不列；互相配合的同範疇服務不問分別');
+  // 伺服器以簡稱列出服務並附官方網址（例如「綜援」），亦算提及，連到本網站服務頁
+  turn = await askNow('簡稱測試', {answer: '可申請**家居支援服務**；如經濟有困難，亦可申請**綜援**。', sources: [
+    {name: '家居支援服務', url: pageOf('home-support')}, {name: '綜援', url: 'https://www.swd.gov.hk/tc/pubsvc/socsecu/comprehens/cssa/'}]});
+  assert.deepStrictEqual(await turn.locator('.ask-sources a').allTextContents(), ['家居支援服務', '綜援'], '以簡稱列出的服務亦算提及');
+  assert.match(await turn.locator('.ask-sources a', {hasText: '綜援'}).getAttribute('href'), /service-socsec-cssa\.html$/, '簡稱連到本網站服務頁');
+  assert.deepStrictEqual(await turn.locator('.ask-more button').allTextContents(), ['綜援點申請？'], '跟進問題包括以簡稱列出的服務；問過的「家居支援服務點申請？」不再列');
+  // 一般用語（例如地址中的「訓練中心」）不算提及服務
+  turn = await askNow('地址測試', {answer: '可申請**為低收入的殘疾人士照顧者提供生活津貼計劃**，辦事處在戴麟趾夫人訓練中心。', sources: [
+    {name: '為低收入的殘疾人士照顧者提供生活津貼計劃', url: pageOf('rehab-alcpd')}, {name: '早期教育及訓練中心', url: pageOf('rehab-eetc')}]});
+  assert.deepStrictEqual(await turn.locator('.ask-sources a').allTextContents(), ['為低收入的殘疾人士照顧者提供生活津貼計劃'], '「訓練中心」不算提及早期教育及訓練中心');
+  // 「｜」表格：表頭有年份或金額仍是表頭；前後加「｜」及有分隔行的寫法亦成表格；有「｜」的標題行仍顯示為標題
+  turn = await askNow('表頭測試', {answer: '### 申請資格｜入息限額\n\n2026/27 學年最高資助｜金額\n學費助學金｜$96,900\n學習開支助學金｜$9,370\n\n住戶人數（2026 年）｜領 $2,500 的月入上限｜領 $1,875 的月入上限\n1 人｜$25,000｜$31,300\n2 人｜$33,900｜$42,400\n\n｜項目｜甲計劃｜乙計劃｜\n｜---｜---｜---｜\n｜年齡上限｜沒有｜30 歲｜', sources: []});
+  const wideTables = turn.locator('.ask-table table');
+  assert.strictEqual(await wideTables.count(), 3, '三個「｜」表格');
+  assert.deepStrictEqual(await wideTables.nth(0).locator('thead th').allTextContents(), ['2026/27 學年最高資助', '金額'], '表頭有年份');
+  assert.deepStrictEqual(await wideTables.nth(1).locator('thead th').allTextContents(), ['住戶人數（2026 年）', '領 $2,500 的月入上限', '領 $1,875 的月入上限'], '表頭有金額');
+  assert.deepStrictEqual(await wideTables.nth(2).locator('thead th').allTextContents(), ['項目', '甲計劃', '乙計劃'], '前後加「｜」不多出空欄');
+  assert.deepStrictEqual(await wideTables.nth(2).locator('tbody tr').allTextContents(), ['年齡上限沒有30 歲'], '分隔行不顯示');
+  assert.strictEqual(await turn.locator('.ask-a strong', {hasText: '申請資格｜入息限額'}).count(), 1, '有「｜」的標題行仍顯示為標題');
+  assert.doesNotMatch(await turn.locator('.ask-a').textContent(), /###/);
 
   // 錯誤：顯示原因，並把問題放回輸入框
   reply = {status: 429, body: {detail: 'Too many requests'}};
