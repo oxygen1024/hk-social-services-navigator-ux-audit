@@ -84,7 +84,10 @@ export const SERVICES = [
     what: "由非政府機構的駐校社工，識別和幫助在學業、社交或情緒發展上有困難的中學生。",
     rule: "服務對象：",
     who: ["**中學生**", "在學業、社交或情緒發展上有困難"],
-    free: ["由 33 間非政府機構為全港 **454 間中學**提供駐校社工服務"],
+    free: [
+      "由 33 間非政府機構為全港 **454 間中學**提供駐校社工服務",
+      "本服務為中學而設。小學另有教育局「全方位學生輔導服務」：按「**一校一社工**」政策，轉用新資助模式的小學設**一名全職駐校學位社工**",
+    ],
     helps: ["識別和幫助有困難的中學生", "協助學生充分把握學習機會、發展潛能，為進入成年階段作好準備"],
     steps: [
       ["向學校查詢", "全港 454 間中學設有駐校社工。學生或家長可向班主任或學校查詢駐校社工的聯絡方法。"],
@@ -94,6 +97,7 @@ export const SERVICES = [
     how: "向子女就讀的中學查詢駐校社工；服務時間一般為上午 8:30 至下午 5:00。",
     contacts: [],
     links: [
+      ["教育局「全方位學生輔導服務」指引（小學學校社工）（PDF）", "https://www.edb.gov.hk/attachment/tc/teacher/student-guidance-discipline-services/projects-services/sgs/comprehensive-student-guidance/CSGS_Guide_tc.pdf"],
       ["按學校名冊提供學校社會工作服務機構的名單（PDF）", ASSET + "/387/tc/SSW_w_e_f_%20202609_tc.pdf"],
       ["提供學校社會工作服務機構的名單（PDF）", ASSET + "/387/tc/SSW_20250808_c(1).pdf"],
       ["單位地圖", MAP + "SSWO?lg=tc"],
