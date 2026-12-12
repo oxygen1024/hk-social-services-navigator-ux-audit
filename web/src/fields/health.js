@@ -21,7 +21,7 @@ export const NEEDS = {
   "health-patient": { label: "患病後生活或照顧出現困難", eg: "出院後無人照顧、需要申請福利" },
   "health-mental": { label: "精神健康", eg: "懷疑思覺失調、精神病康復者需要支援" },
   "health-elder": { label: "長者看醫生及健康檢查", eg: "長者想用醫療券、做身體檢查" },
-  "health-dental": { label: "牙痛或需要脫牙、補牙", eg: "經濟困難，看不起私家牙醫" },
+  "health-dental": { label: "牙痛或需要脫牙、補牙", eg: "經濟困難，負擔不起私家牙醫" },
   "health-unsure": { label: "不清楚", eg: "不知道醫療方面有哪些支援" },
 };
 
@@ -324,7 +324,7 @@ export const SERVICES = [
     ask: ["這間診所哪天有街症？"],
     source: "https://www.dh.gov.hk/tc_chi/main/main_ds/main_ds_public.html",
     checked: "2026-11-28",
-    forWhom: ["牙痛但看不起私家牙醫"],
+    forWhom: ["牙痛但負擔不起私家牙醫費用"],
     elder: "獲分配名額後可接受緊急牙科診療。",
     carer: "家人可協助查閱診所時間。",
     cost: "合資格人士免費。其他人士每次診症 $850，處方藥物每項 $90（最多四星期）。",
@@ -353,7 +353,7 @@ export const SERVICES = [
     how: "每年九月經就讀學校參加，按預約便條到指定中心檢查；未能經學校參加，可自行郵寄、傳真、電郵或經「智方便+」申請。",
     contacts: [["學生健康服務查詢", "23494212", "星期一至五（公眾假期除外）09:00–13:00、14:00–18:00"]],
     links: [["學生健康服務網站", "https://www.studenthealth.gov.hk"]],
-    ask: ["檢查結果有問題，可以轉介到哪裡？"],
+    ask: ["檢查結果有問題，可以轉介到哪裏？"],
     source: "https://www.studenthealth.gov.hk/tc_chi/faq/faq.html",
     checked: "2026-11-28",
     forWhom: ["想子女定期做身體及心理健康檢查"],
