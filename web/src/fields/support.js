@@ -235,7 +235,7 @@ export const SERVICES = [
     contacts: [],
     links: [["計劃網站", "https://www.ptfss.gov.hk"]],
     ask: ["我的補貼要到哪裡領取？"],
-    source: "https://www.ptfss.gov.hk/zh-hk/home.html",
+    source: "https://www.ptfss.gov.hk/tc-main.html#/tc-home",
     checked: CHECKED,
     forWhom: ["住新界，每天長途上班車費高"],
     elder: "市民可減輕每月交通開支。",

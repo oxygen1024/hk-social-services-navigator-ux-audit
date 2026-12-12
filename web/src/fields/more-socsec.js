@@ -175,7 +175,7 @@ export const MORE = [
     forWhom: ["70 歲長者打算移居廣東與子女同住，想繼續領取高齡津貼", "長者已在福建居住，想了解如何申請長者生活津貼"],
     elder: "移居廣東或福建的長者無須每年返港，在每個付款年度居住滿 60 天即可領取全年津貼。",
     carer: "家人可代為索取申請表，並陪同長者在香港辦理申請手續。",
-    source2: ["https://www.swd.gov.hk/gds/doc/2026/GD_and_FJ_Scheme_pamphlet_chi_012026.pdf", "社署對付款年度的定義"],
+    source2: ["https://www.swd.gov.hk/gds/doc/2026/GD_and_FJ_Scheme_pamphlet_chi.pdf", "社署對付款年度的定義"],
   },
   {
     id: "socsec-ssab",

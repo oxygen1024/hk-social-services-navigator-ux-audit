@@ -53,7 +53,7 @@ export const MORE = [
     links: [
       ["暫託服務／緊急住宿空置名額查詢系統", VES],
       ["提供住宿暫顧服務的津助殘疾人士院舍名單（PDF）", ST + "/709/tc/Residential_Respite_Service_bilingual_202610.pdf"],
-      ["提供日間／住宿暫顧服務的殘疾人士院舍（買位計劃）名單（PDF）", ST + "/709/tc/Residential_Respite_Service_(BPS)_bilingual_202605.pdf"],
+      ["提供日間／住宿暫顧服務的殘疾人士院舍（買位計劃）名單（PDF）", ST + "/709/tc/Residential_Respite_Service_(BPS)_bilingual_202611_TC.pdf"],
       ["殘疾人士院舍住客體格檢驗報告書（PDF）", ST + "/709/tc/MEF%20for%20Residents%20in%20Residential%20Care%20Homes%20for%20Persons%20with%20Disabilities.pdf"],
       ["暫顧服務簡介（PDF）", ST + "/709/tc/Service%20Brief-PWD%20Respite%20Services_TC_202606.pdf"],
     ],
@@ -105,8 +105,8 @@ export const MORE = [
     contacts: [["社會福利署熱線", "23432255", ""]],
     links: [
       ["暫託服務／緊急住宿空置名額查詢系統", VES],
-      ["提供日間暫顧服務的津助康復服務單位名單（PDF）", ST + "/708/tc/Day-Respite_Service_bilingual_202610.pdf"],
-      ["提供日間／住宿暫顧服務的殘疾人士院舍（買位計劃）名單（PDF）", ST + "/708/tc/Residential_Respite_Service_(BPS)_bilingual_202605.pdf"],
+      ["提供日間暫顧服務的津助康復服務單位名單（PDF）", ST + "/708/tc/Day_Respite_Service_bilingual_202611.pdf"],
+      ["提供日間／住宿暫顧服務的殘疾人士院舍（買位計劃）名單（PDF）", ST + "/708/tc/Residential_Respite_Service_(BPS)_bilingual_202611_TC.pdf"],
     ],
     note: "暫顧服務每次一般不超過連續14天，視乎需要可延長至不多於連續42天。膳食參考費一般適用於嚴重殘疾人士護理院，其他單位以實報實銷方式收取。",
     ask: [
@@ -258,7 +258,7 @@ export const MORE = [
     cost: "戶口啟動後收取劃一年費：2026年10月1日至2027年9月30日，每個信託戶口年費為 $20,000，於每年10月1日按相關開支變動調整。",
     contacts: [["社署特殊需要信託辦事處", "21165308", "星期一至五上午8時45分至下午1時、下午2時至下午6時（星期六、日及公眾假期休息）"]],
     links: [
-      ["網上申請表格", "https://eform.one.gov.hk/form/swd012/tc/"],
+      ["網上申請表格", "https://eform.cefs.gov.hk/form/swd012/tc/"],
       ["服務申請表（PDF）", ST + "/338/tc/SNT_Application_Form_Chinese_202102.pdf"],
       ["服務單張（PDF）", ST + "/338/tc/SNT_Leaflet_Chinese_New.pdf"],
       ["申請須知小冊子（PDF）", ST + "/338/SNT_Application_Guidebook_Chinese%20(February%202026).pdf"],

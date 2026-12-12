@@ -217,7 +217,7 @@ export const SERVICES = [
     ],
     contacts: [["暴力及執法傷亡賠償組（灣仔胡忠大廈 7 樓 703 室）", "28925220", "星期一至五 上午 8:45 至下午 1:00、下午 2:00 至 6:00"]],
     links: [
-      ["網上申請表格", "https://www.sssof.swd.gov.hk/eApplyCLEIC/Start?lang=zh_HK"],
+      ["網上申請表格", "https://www.sssof.swd.gov.hk/eForm/eApplyCLEIC/Start?lang=zh_HK"],
       ["申請表（PDF）", ST + "/106/tc/CLEIC_Annex_1_Application_Form_2021.pdf"],
       ["申請人須知摘要（PDF）", ST + "/106/tc/CLEIC%20Brief_Chi_(8_2024).pdf"],
       ["發放細則（PDF）", ST + "/106/tc/2026_04_CLEIC_Payment%20Schedule_Chi.pdf"],
@@ -281,7 +281,7 @@ export const SERVICES = [
       ["交通意外傷亡援助計劃查詢", "28347472", ""],
     ],
     links: [
-      ["網上初步申請表", "https://www.sssof.swd.gov.hk/eApplyTAVA/Start?lang=zh_HK"],
+      ["網上初步申請表", "https://www.sssof.swd.gov.hk/eForm/eApplyTAVA/Start?lang=zh_HK"],
       ["初步申請表（PDF）", ST + "/107/tc/TAVA_Annex_01_082024%20chi.pdf"],
       ["申請人須知摘要（PDF）", ST + "/107/tc/TAVA%20Brief_Chi_6_2025.pdf"],
       ["發放細則（PDF）", ST + "/107/tc/2026_04_TAVA_Payment%20Schedule_Chi.pdf"],
@@ -346,7 +346,7 @@ export const SERVICES = [
     contacts: [["社署熱線", "23432255", ""]],
     links: [
       ["緊急救濟單張（PDF）", ST + "/108/tc/Leaflet%20on%20Emergency%20Relief.pdf"],
-      ["緊急救援基金申請表 – 傷亡補助（網上表格）", "https://www.sssof.swd.gov.hk/eApplyERF/Start?lang=zh_HK"],
+      ["緊急救援基金申請表 – 傷亡補助（網上表格）", "https://www.sssof.swd.gov.hk/eForm/eApplyERF/Start?lang=zh_HK"],
       ["緊急救援基金申請表 – 傷亡補助（PDF）", ST + "/108/tc/ERF%20Application%20Form_Aug%2026%20(Chi).pdf"],
       ["緊急救援基金發放細則（PDF）", ST + "/108/tc/2026_04_ERF_Payment%20Schedule_Chi.pdf"],
     ],

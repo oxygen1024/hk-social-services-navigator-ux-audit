@@ -56,7 +56,7 @@ export function UnitList({district, kinds}: {district: string | null; kinds?: st
       <p role="status"><strong>{district || '全港'}：{units.length} 間中心</strong></p>
       {units.length === 0 && <p>未有符合條件的中心。可清除關鍵字、改選地點或中心類型。</p>}
       {showMap && units.length > 0 && <Suspense fallback={<p>地圖載入中…</p>}><CentreMap units={units} /></Suspense>}
-      {units.some(u => u.districts) && <p>此處按中心地址列出。綜合家庭服務中心按住址街段分工，可<a href="https://www.swd.gov.hk/tc/pubsvc/family/cat_family/ifs/" target="_blank" rel="noopener noreferrer">查閱社署服務範圍（另開分頁）</a>。</p>}
+      {units.some(u => u.districts) && <p>此處按中心地址列出。綜合家庭服務中心按住址街段分工，可<a href="https://www.swd.gov.hk/tc/pubsvc/family/cat_family/ifs/ifscbydistrict/index.html" target="_blank" rel="noopener noreferrer">查閱社署服務範圍（另開分頁）</a>。</p>}
       <ul className="centre-results">{units.map(u => {
         const meta = metaByKind.get(u.kind)!;
         const checked = centreChecked(u);
@@ -80,7 +80,7 @@ export function UnitList({district, kinds}: {district: string | null; kinds?: st
       })}</ul>
       {lists.length > 0 && <details><summary>官方名單、地圖資料及來源日期</summary><ul>{lists.map(l=><li key={l.kind}>
         <a href={l.source} target="_blank" rel="noopener noreferrer">社署{l.kind}名單</a>（{l.asOf}） · <a href={l.geoSource} target="_blank" rel="noopener noreferrer">中心位置及開放時間</a>
-      </li>)}</ul><p>地圖標示首個地址。部分大廈座標來自<a href="https://www.als.gov.hk/" target="_blank" rel="noopener noreferrer">政府地址查詢服務</a>。地區按<a href="https://data.gov.hk/tc-data/dataset/hk-had-json1-hong-kong-administrative-boundaries" target="_blank" rel="noopener noreferrer">民政事務總署行政區界</a>劃分。</p></details>}
+      </li>)}</ul><p>地圖標示首個地址。部分大廈座標來自<a href="https://data.gov.hk/tc-data/dataset/hk-dpo-als_01-als" target="_blank" rel="noopener noreferrer">政府地址搜尋服務</a>。地區按<a href="https://data.gov.hk/tc-data/dataset/hk-had-json1-hong-kong-administrative-boundaries" target="_blank" rel="noopener noreferrer">民政事務總署行政區界</a>劃分。</p></details>}
     </>}
   </section>;
 }

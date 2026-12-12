@@ -8,7 +8,7 @@ export const UNIT_LISTS = [
   "asOf": "2026-11-09",
   "field": "elderly",
   "phoneChecked": "2026-11-28",
-  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205235_1216&lang=tc"
+  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205235_1216&lang=zh-hk"
  },
  {
   "kind": "長者鄰舍中心",
@@ -16,7 +16,7 @@ export const UNIT_LISTS = [
   "asOf": "2026-11-09",
   "field": "elderly",
   "phoneChecked": "2026-11-28",
-  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205235_34036&lang=tc"
+  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205235_34036&lang=zh-hk"
  },
  {
   "kind": "綜合家庭服務中心／綜合服務中心",
@@ -24,7 +24,7 @@ export const UNIT_LISTS = [
   "asOf": "2026-09",
   "field": "all",
   "phoneChecked": "2026-11-28",
-  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205216_83560&lang=tc"
+  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205216_83560&lang=zh-hk"
  },
  {
   "kind": "綜合青少年服務中心",
@@ -33,7 +33,7 @@ export const UNIT_LISTS = [
   "count": 139,
   "field": "youth",
   "phoneChecked": "2026-11-28",
-  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205216_34629&lang=tc"
+  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205216_34629&lang=zh-hk"
  },
  {
   "kind": "殘疾人士地區支援中心",
@@ -42,7 +42,7 @@ export const UNIT_LISTS = [
   "count": 22,
   "field": "rehab",
   "phoneChecked": "2026-11-28",
-  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205216_54706&lang=tc"
+  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205216_54706&lang=zh-hk"
  },
  {
   "kind": "精神健康綜合社區中心",
@@ -51,7 +51,7 @@ export const UNIT_LISTS = [
   "count": 25,
   "field": "rehab",
   "phoneChecked": "2026-11-28",
-  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205216_42879&lang=tc"
+  "geoSource": "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205216_42879&lang=zh-hk"
  }
 ];
 export const UNITS = [
