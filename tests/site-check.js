@@ -105,6 +105,8 @@ const shots = process.argv[2];
     await open(url);
     const office = p.locator('[role=main] a[href="tel:23417227"]');
     assert.equal(await office.count(), 1);
+    // 服務頁在手機闊度下「聯絡」一段預設收起，先展開再檢查文字
+    await p.evaluate(() => document.querySelectorAll('details.service-fold').forEach((d) => { d.open = true; }));
     assert.ok((await p.locator('[role=main]').innerText()).includes("星期日及公眾假期休息"));
   }
   await open("service.html?id=home-support");
@@ -115,6 +117,9 @@ const shots = process.argv[2];
   assert.ok(body.includes("長者鄰舍中心 (NEC)") && body.includes("綜合家庭服務中心 (Integrated Family Service Centre)"), "名詞首次出現要有英文");
   assert.strictEqual(body.split("(NEC)").length - 1, 1, "同一名詞英文只出一次");
   await open("service.html?id=ccsv");
+  // 手機闊度下「收費」一段預設收起，經重點區的連結展開
+  assert.ok(!(await p.getByText("社區券六個共同付款級別").isVisible()), "手機上收費一段預設收起");
+  await p.locator('.glance-next').getByRole('link', { name: '收費', exact: true }).click();
   assert.ok(await p.getByText("社區券六個共同付款級別").isVisible(), "社區券共同付款圖");
   // 每個服務頁都有「資料有誤回報」，開啟意見表格並附服務名稱（不會提交）
   await open("service-home-support.html");

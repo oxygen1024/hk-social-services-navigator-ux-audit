@@ -1,3 +1,4 @@
+import {useEffect, useState} from 'react';
 import {VStack, HStack} from '@astryxdesign/core/Layout';
 import {Text, Heading} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
@@ -8,12 +9,12 @@ import {Stepper, Step} from '@astryxdesign/core/Stepper';
 import {Table} from '@astryxdesign/core/Table';
 import {canonicalId, contentLink, serviceUrl} from '../paths.js';
 import {serviceChecked} from '../reviews.js';
-import {Page, Calls, Tags, DataTable, useTerms, termsIn, VideoCard} from '../ui';
+import {Page, Calls, DataTable, useTerms, termsIn, VideoCard, contactLink} from '../ui';
 import {ServiceDiagram} from '../diagrams';
 import {CIVIL} from '../civil.js';
 import {comparisonsFor} from '../comparisons.js';
 import {SaveButton, useDistrict, DistrictSelector, UnitList} from '../features';
-import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, fieldUrl, serviceContacts, COPAY_LEVELS} from '../catalog.js';
+import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, ROUTES, fieldUrl, serviceContacts, COPAY_LEVELS} from '../catalog.js';
 
 // 社區券共同付款：六級（社署頁面列明 5%、8%、12%、16%、25%、40%）
 function CopayChart() {
@@ -43,11 +44,40 @@ function NearbyUnits({kinds}: {kinds: string[]}) {
   );
 }
 
-const Block = ({title, id, children}: any) => (
-  <VStack gap={3} className="service-section"><Heading level={2} id={id}>{title}</Heading>{children}</VStack>
-);
+// 版面：上半「重點」（簡介、費用、申請途徑、電話、下一步；有短片時放右欄），
+// 下半「詳細資料」分左右兩欄（左：資格及服務內容；右：申請、收費、聯絡）。
+// 手機及平板為單欄，除門檻外各段預設收起，按標題展開；電腦預設展開主要段落。
+const WIDE = '(min-width: 60rem)';
+// 展開指定段落（目標可以是段落本身或段落內的標題）
+const reveal = (id: string) => {
+  const fold = document.getElementById(id)?.closest('details');
+  if (fold) fold.open = true;
+};
+function Fold({title, id, anchor, primary, children}: {title: string; id?: string; anchor?: string; primary?: boolean; children: any}) {
+  const [open] = useState(() => !!primary && window.matchMedia(WIDE).matches);
+  return (
+    <details className="service-fold" id={anchor} tabIndex={anchor ? -1 : undefined} open={open}>
+      <summary><Heading level={2} id={id}>{title}</Heading></summary>
+      <VStack gap={3} className="service-fold-body">{children}</VStack>
+    </details>
+  );
+}
 
 export default function Service() {
+  // 經頁內連結或網址 # 前往收起的段落時先展開；列印時全部展開
+  useEffect(() => {
+    const fromHash = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (!id) return;
+      reveal(id);
+      document.getElementById(id)?.scrollIntoView();
+    };
+    const openAll = () => document.querySelectorAll<HTMLDetailsElement>('details.service-fold').forEach(d => { d.open = true; });
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    window.addEventListener('beforeprint', openAll);
+    return () => { window.removeEventListener('hashchange', fromHash); window.removeEventListener('beforeprint', openAll); };
+  }, []);
   const q = new URLSearchParams(location.search);
   const s: any = SERVICES.find((x: any) => x.id === canonicalId(document.body.dataset.service || q.get('id')));
   const current = s?.id === 'assessment' ? 'service.html?id=assessment' : 'services.html';
@@ -71,11 +101,6 @@ export default function Service() {
   const cat = Object.fromEntries(CATEGORIES)[s.cat];
   const others = SERVICES.filter((o: any) => o.cat === s.cat && o.id !== s.id);
   const guides = comparisonsFor(s.id);
-  const sections = [
-    ['eligibility','申請資格'], ['examples','適合人士'], ['help','服務內容'],
-    ...(s.myths ? [['myths','常見誤解']] : []), ...(guides.length ? [['compare','服務比較']] : []), ['apply','申請步驟'],
-    ...((s.cost || s.costTable || s.chart) ? [['cost', s.costTitle || '收費或資助']] : []), ['service-contacts','聯絡方法'],
-  ];
   const bullets = (items: string[]) => <List listStyle="disc">{items.map(t => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>;
   // 欄位較多的表格：手機上按 split 拆成幾個較窄的表格
   const splitTable = (rows: string[][], split?: number[][]) => split ? <>
@@ -85,6 +110,59 @@ export default function Service() {
 
   // 「其他名稱」只列標題以外的名稱（例如傷殘津貼的兩類津貼已在標題內）
   const otherNames = (s.alias || []).filter((a: string) => !s.name.includes(a));
+  const contacts: string[][] = serviceContacts(s);
+  const hasCost = !!(s.cost || s.costTable || s.chart);
+  const costTitle = s.costTitle || (s.cat === 'money' ? '津貼金額' : '收費');
+  // 欄數多的表格在半欄內過窄：有這類表格的段落改為橫跨兩欄
+  const cols = (t?: string[][]) => (t ? t[0].length : 0);
+  const wideEligibility = cols(s.eligibilityTable) > 2 || !!s.compareTable || !!s.eligibilityMore;
+  const wideCost = cols(s.costTable) > 2 || !!s.limitTable;
+  // 重點只顯示短的收費說明；較長的說明及金額表見「收費」一段
+  const costBrief = s.cost && s.cost.replace(/\*\*/g, '').length <= 48 ? s.cost : '';
+  const jump = (id: string, label: string) => <Link href={'#' + id} hasUnderline onClick={() => reveal(id)}>{label}</Link>;
+
+  const next = (
+    <section className="glance-next" aria-labelledby="next-step">
+      <strong id="next-step">下一步</strong>
+      <Text>{rich(s.how)}</Text>
+      <HStack gap={3} wrap="wrap">
+        {jump('apply', '申請步驟')}
+        {hasCost && jump('cost', costTitle)}
+        {jump('service-contacts', contacts.length > 1 ? `全部 ${contacts.length} 個電話` : '聯絡方法')}
+      </HStack>
+    </section>
+  );
+
+  const eligibility = (
+    <section className={'service-eligibility' + (wideEligibility ? ' service-span' : '')} aria-labelledby="eligibility">
+      <Heading level={2} id="eligibility">門檻：誰可以使用？</Heading>
+      <VStack gap={3}>
+        <Text>{rich(s.rule)}</Text>
+        {s.compareTable && <><DataTable rows={s.compareTable} rich={rich} /><Text>兩種津貼均須符合：</Text></>}
+        <List listStyle="disc">
+          {(s.whoBoth || s.who).map((w: string) => <ListItem key={w} label={<Text>{rich(w)}</Text>} />)}
+        </List>
+        {s.eligibilityTable && <DataTable rows={s.eligibilityTable} rich={rich} />}
+        {s.eligibilityMore && <><Text>{rich(s.eligibilityMore.lead)}</Text>{s.eligibilityMore.tables.map((rows: string[][]) => <DataTable key={rows[0][0]} rows={rows} rich={rich} />)}{s.eligibilityMore.notes && bullets(s.eligibilityMore.notes)}</>}
+        {s.free?.length > 0 && <><Heading level={3}>須留意</Heading>{bullets(s.free)}</>}
+        <Text type="supporting" color="secondary">以上是{s.org || '社署'}網頁列明的條件，最終由負責部門、社工或服務單位核實。</Text>
+      </VStack>
+    </section>
+  );
+
+  const cost = hasCost && (
+    <section className={wideCost ? 'service-span' : undefined}>
+      <Fold id="cost" title={costTitle} primary>
+        {s.cost && <Text>{rich(s.cost)}</Text>}
+        {s.chart === 'copay' && <CopayChart />}
+        {s.costTable && splitTable(s.costTable, s.costSplit)}
+        {s.limitTable && splitTable(s.limitTable, s.limitSplit)}
+        {s.costNotes && <List listStyle="disc">{s.costNotes.map((t: string) => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>}
+        {s.example && <Text type="supporting" color="secondary">{s.example}</Text>}
+      </Fold>
+    </section>
+  );
+
   return (
     <Page current={current} title={s.name}>
       <header className="service-heading">
@@ -99,121 +177,112 @@ export default function Service() {
           <Heading level={1}>{s.name}</Heading>
           <Text color="secondary" lang="en">{s.en}</Text>
         </VStack>
-        <section className="service-overview" aria-label="服務簡介">
-          <VStack gap={3}>
-            <Text type="large">{rich(s.what)}</Text>
-            <Tags s={s} />
-            {s.contactJump && <Link href="#service-contacts" hasUnderline>{s.contactJump}</Link>}
-            <HStack gap={2} wrap="wrap"><SaveButton id={s.id} name={s.name} /><Button label="資料有誤回報" variant="ghost" onClick={report} /></HStack>
-          </VStack>
-          <nav className="section-index" aria-label="本頁目錄">
-            <strong>本頁目錄</strong>
-            <ul>{sections.map(([id, label]) => <li key={id}><a href={'#' + id}>{label}</a></li>)}</ul>
-          </nav>
-        </section>
       </header>
 
-      <section className="service-eligibility" aria-labelledby="eligibility">
-        <Heading level={2} id="eligibility">門檻：誰可以使用？</Heading>
-        <VStack gap={3}>
-          <Text>{rich(s.rule)}</Text>
-          {s.compareTable && <><DataTable rows={s.compareTable} rich={rich} /><Text>兩種津貼均須符合：</Text></>}
-          <List listStyle="disc">
-            {(s.whoBoth || s.who).map((w: string) => <ListItem key={w} label={<Text>{rich(w)}</Text>} />)}
-          </List>
-          {s.eligibilityTable && <DataTable rows={s.eligibilityTable} rich={rich} />}
-          {s.eligibilityMore && <><Text>{rich(s.eligibilityMore.lead)}</Text>{s.eligibilityMore.tables.map((rows: string[][]) => <DataTable key={rows[0][0]} rows={rows} rich={rich} />)}{s.eligibilityMore.notes && bullets(s.eligibilityMore.notes)}</>}
-          {s.free?.length > 0 && <><Heading level={3}>須留意</Heading>{bullets(s.free)}</>}
-          <Text type="supporting" color="secondary">以上是{s.org || '社署'}網頁列明的條件，最終由負責部門、社工或服務單位核實。</Text>
-        </VStack>
+      <section className="service-glance" aria-label="重點">
+        <section className="glance-main">
+          <Text type="large">{rich(s.what)}</Text>
+          <dl className="glance-facts">
+            <div><dt>費用</dt><dd>{s.fund}</dd>
+              {costBrief ? <dd className="glance-note">{rich(costBrief)}</dd> : hasCost && <dd className="glance-note">{jump('cost', '查看金額')}</dd>}</div>
+            <div><dt>申請途徑</dt><dd>{s.routeLabel || ROUTES[s.route]}</dd></div>
+            <div><dt>查詢電話</dt>
+              {contacts.length <= 2 ? <>
+                <dd><a className="glance-tel" href={contactLink(contacts[0][0], contacts[0][1]).href}>{contactLink(contacts[0][0], contacts[0][1]).text}</a></dd>
+                <dd className="glance-note">{contacts[0][0]}{contacts[0][2] ? `｜${contacts[0][2]}` : ''}</dd>
+              </> : <dd className="glance-note">{jump('service-contacts', `按地區或單位查看 ${contacts.length} 個電話`)}</dd>}</div>
+          </dl>
+          {s.contactJump && <Link href="#service-contacts" hasUnderline onClick={() => reveal('service-contacts')}>{s.contactJump}</Link>}
+          {s.youtube && next}
+          <HStack gap={2} wrap="wrap"><SaveButton id={s.id} name={s.name} /><Button label="資料有誤回報" variant="ghost" onClick={report} /></HStack>
+        </section>
+        <section className="glance-side">
+          {s.youtube ? <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} /> : next}
+        </section>
       </section>
 
-      <Block id="examples" title="這項服務適合哪些人士？">
-        <Text>例如以下情況：</Text>
-        {bullets(s.forWhom)}
-      </Block>
-
-      <Block id="help" title="服務如何提供幫助？">
-        <section className="service-help-grid">
-          <section><Heading level={3}>{s.userLabel || FIELD_BY_ID[s.field].userLabel}</Heading>
-            {s.elderPoints ? bullets(s.elderPoints) : <Text>{rich(s.elder)}</Text>}
-          </section>
-          <section><Heading level={3}>對家人／照顧者</Heading><Text>{rich(s.carer)}</Text></section>
-          <section><Heading level={3}>具體服務內容</Heading>{bullets(s.helps)}</section>
+      <section className="service-details">
+        {wideEligibility && eligibility}
+        <section className="service-col" aria-label="資格及服務內容">
+          {!wideEligibility && eligibility}
+          <Fold id="examples" title="這項服務適合哪些人士？" primary>
+            <Text>例如以下情況：</Text>
+            {bullets(s.forWhom)}
+          </Fold>
+          <Fold id="help" title="服務如何提供幫助？" primary>
+            <section className="service-help-grid">
+              <section><Heading level={3}>{s.userLabel || FIELD_BY_ID[s.field].userLabel}</Heading>
+                {s.elderPoints ? bullets(s.elderPoints) : <Text>{rich(s.elder)}</Text>}
+              </section>
+              <section><Heading level={3}>對家人／照顧者</Heading><Text>{rich(s.carer)}</Text></section>
+              <section><Heading level={3}>具體服務內容</Heading>{bullets(s.helps)}</section>
+            </section>
+          </Fold>
         </section>
-      </Block>
-
-      <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} />
-
-      {s.myths && <Block id="myths" title="常見誤解">
-        <Text>網上及社交媒體流傳的說法，有時引用舊數字或舊安排。以下列出常見說法，並按官方資料說明實際情況：</Text>
-        <List listStyle="disc">{s.myths.map(([claim, fact]: string[]) => <ListItem key={claim} label={<Text>「{claim}」：{rich(fact)}</Text>} />)}</List>
-        <Text type="supporting" color="secondary">資料來源：{s.mythSources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。</Text>
-      </Block>}
-
-      {guides.map((guide: any, gi: number) => <Block key={guide.id} id={gi ? `compare-${guide.id}` : 'compare'} title={guide.title}>
-        <Text>{guide.intro}</Text>
-        <div className="compare-wide"><DataTable rows={guide.table} rich={rich} /></div>
-        <div className="compare-cards">{guide.table[0].slice(1).map((name: string, i: number) => (
-          <section key={name} className="compare-card"><Heading level={3}>{name}</Heading>
-            <dl>{guide.table.slice(1).map((row: string[]) => <div key={row[0]}><dt>{row[0]}</dt><dd>{rich(row[i + 1])}</dd></div>)}</dl>
-          </section>))}</div>
-        <List listStyle="disc">{guide.notes.map((t: string) => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>
-        <Text type="supporting" color="secondary">資料來源：{guide.sources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。最近核對日期 <time dateTime={guide.checked}>{guide.checked}</time>。</Text>
-      </Block>)}
+        <section className="service-col" aria-label="申請、收費及聯絡">
+          <Fold id="apply" title="如何申請" primary>
+            <ServiceDiagram id={s.id} />
+            <Stepper activeStep={-1} orientation="vertical" label="申請步驟">
+              {s.steps.map(([t, d]: string[], i: number) => <Step key={i} step={i} label={t} indicator="number"><Text>{rich(d)}</Text></Step>)}
+            </Stepper>
+          </Fold>
+          {!wideCost && cost}
+          <Fold anchor="service-contacts" title="聯絡" primary>
+            <Calls items={contacts} />
+            {s.hoursTable && <><Heading level={3}>服務時間</Heading><DataTable rows={s.hoursTable} rich={rich} /></>}
+            {s.links.length > 0 && <List listStyle="disc">{s.links.map(([t, u]: string[]) => <ListItem key={u} label={<Link href={contentLink(u)} target={/^https?:/.test(u) ? '_blank' : undefined} rel={/^https?:/.test(u) ? 'noopener noreferrer' : undefined} hasUnderline>{t}{/^https?:/.test(u) && '（外部網站，另開分頁）'}</Link>} />)}</List>}
+            {s.ask && <><Heading level={3}>致電時可查詢的問題</Heading>{bullets(s.ask)}<Text type="supporting" color="secondary">以上為建議問題，可按實際情況修改。</Text></>}
+          </Fold>
+        </section>
+        {wideCost && cost}
+      </section>
 
       {s.policy && <Text><Text weight="bold">最新政策：</Text>{rich(s.policy[0])}<Link href={s.policy[1]} target="_blank" rel="noopener noreferrer" hasUnderline>{s.policy[2] || '施政報告原文'}</Link></Text>}
 
-      <Block id="apply" title="如何申請">
-        <ServiceDiagram id={s.id} />
-        <Stepper activeStep={-1} orientation="vertical" label="申請步驟">
-          {s.steps.map(([t, d]: string[], i: number) => <Step key={i} step={i} label={t} indicator="number"><Text>{rich(d)}</Text></Step>)}
-        </Stepper>
-      </Block>
-
-      {(s.cost || s.costTable || s.chart) && (
-        <Block id="cost" title={s.costTitle || (s.cat === 'money' ? '津貼金額' : '收費')}>
-          {s.cost && <Text>{rich(s.cost)}</Text>}
-          {s.chart === 'copay' && <CopayChart />}
-          {s.costTable && splitTable(s.costTable, s.costSplit)}
-          {s.limitTable && splitTable(s.limitTable, s.limitSplit)}
-          {s.costNotes && <List listStyle="disc">{s.costNotes.map((t: string) => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>}
-          {s.example && <Text type="supporting" color="secondary">{s.example}</Text>}
-        </Block>
-      )}
-      {s.hoursTable && <Block title="服務時間"><DataTable rows={s.hoursTable} rich={rich} /></Block>}
-
       {UNIT_KINDS[s.id] && <NearbyUnits kinds={UNIT_KINDS[s.id]} />}
 
-      <section id="service-contacts" tabIndex={-1} aria-label="聯絡"><Block title="聯絡">
-        <Calls items={serviceContacts(s)} />
-        {s.links.length > 0 && <List listStyle="disc">{s.links.map(([t, u]: string[]) => <ListItem key={u} label={<Link href={contentLink(u)} target={/^https?:/.test(u) ? '_blank' : undefined} rel={/^https?:/.test(u) ? 'noopener noreferrer' : undefined} hasUnderline>{t}{/^https?:/.test(u) && '（外部網站，另開分頁）'}</Link>} />)}</List>}
-      </Block></section>
+      <section className="service-more" aria-label="更多資料">
+        {s.myths && <Fold id="myths" title="常見誤解">
+          <Text>網上及社交媒體流傳的說法，有時引用舊數字或舊安排。以下列出常見說法，並按官方資料說明實際情況：</Text>
+          <List listStyle="disc">{s.myths.map(([claim, fact]: string[]) => <ListItem key={claim} label={<Text>「{claim}」：{rich(fact)}</Text>} />)}</List>
+          <Text type="supporting" color="secondary">資料來源：{s.mythSources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。</Text>
+        </Fold>}
 
-      {CIVIL[s.id] && <Block id="civil" title="延伸閱讀（民間資料）">
-        <List listStyle="disc">{CIVIL[s.id].map(([t, org, u]) => <ListItem key={u} label={<Text><Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}（外部網站，另開分頁）</Link>：{org}</Text>} />)}</List>
-        <Text type="supporting" color="secondary">民間網站由其營運機構編寫，本網站已與官方資料核對；如有不同，以官方資料為準。</Text>
-      </Block>}
+        {guides.map((guide: any, gi: number) => <Fold key={guide.id} id={gi ? `compare-${guide.id}` : 'compare'} title={guide.title}>
+          <Text>{guide.intro}</Text>
+          <div className="compare-wide"><DataTable rows={guide.table} rich={rich} /></div>
+          <div className="compare-cards">{guide.table[0].slice(1).map((name: string, i: number) => (
+            <section key={name} className="compare-card"><Heading level={3}>{name}</Heading>
+              <dl>{guide.table.slice(1).map((row: string[]) => <div key={row[0]}><dt>{row[0]}</dt><dd>{rich(row[i + 1])}</dd></div>)}</dl>
+            </section>))}</div>
+          <List listStyle="disc">{guide.notes.map((t: string) => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>
+          <Text type="supporting" color="secondary">資料來源：{guide.sources.map(([t, u]: string[], i: number) => <span key={u}>{i > 0 && '；'}<Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}</Link></span>)}。最近核對日期 <time dateTime={guide.checked}>{guide.checked}</time>。</Text>
+        </Fold>)}
 
-      {s.ask && <Block title="致電時可查詢的問題">{bullets(s.ask)}<Text type="supporting" color="secondary">以上為建議問題，可按實際情況修改。</Text></Block>}
+        {CIVIL[s.id] && <Fold id="civil" title="延伸閱讀（民間資料）">
+          <List listStyle="disc">{CIVIL[s.id].map(([t, org, u]) => <ListItem key={u} label={<Text><Link href={u} target="_blank" rel="noopener noreferrer" hasUnderline>{t}（外部網站，另開分頁）</Link>：{org}</Text>} />)}</List>
+          <Text type="supporting" color="secondary">民間網站由其營運機構編寫，本網站已與官方資料核對；如有不同，以官方資料為準。</Text>
+        </Fold>}
 
-      {(s.note || otherNames.length > 0) && (
-        <Block title="其他資料">
-          {s.note && <Text>{rich(s.note)}</Text>}
-          {otherNames.length > 0 && <Text>其他名稱：{otherNames.join('、')}</Text>}
-        </Block>
-      )}
+        {(s.note || otherNames.length > 0) && (
+          <Fold title="其他資料">
+            {s.note && <Text>{rich(s.note)}</Text>}
+            {otherNames.length > 0 && <Text>其他名稱：{otherNames.join('、')}</Text>}
+          </Fold>
+        )}
+
+        {others.length > 0 && (
+          <Fold title="同類服務">
+            <List listStyle="disc">{others.map((o: any) => <ListItem key={o.id} label={<Link href={serviceUrl(o.id)} hasUnderline>{o.name}</Link>} />)}</List>
+          </Fold>
+        )}
+      </section>
 
       <Text type="supporting" color="secondary">
         來源：<Link href={s.source} hasUnderline>{s.sourceLabel || (s.org || '社署') + '網頁'}</Link>
         {s.source2 && <>；<Link href={s.source2[0]} hasUnderline>{s.source2[1]}</Link></>}，最近核對日期 <time dateTime={serviceChecked(s)}>{serviceChecked(s)}</time>。發現資料有錯？<Link href="#" hasUnderline onClick={e => { e.preventDefault(); report(); }}>回報資料有誤</Link>
       </Text>
 
-      {others.length > 0 && (
-        <Block title="同類服務">
-          <List listStyle="disc">{others.map((o: any) => <ListItem key={o.id} label={<Link href={serviceUrl(o.id)} hasUnderline>{o.name}</Link>} />)}</List>
-        </Block>
-      )}
       <HStack gap={2}>
         {from !== null && <Link href={`results.html${from}`} hasUnderline>返回你的搜尋結果</Link>}
         <Link href="services.html" hasUnderline>返回所有服務</Link>

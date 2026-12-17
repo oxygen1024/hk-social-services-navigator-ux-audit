@@ -64,8 +64,9 @@ const assert = require('node:assert/strict');
     assert.equal(new URL(page.url()).hash,'#field-video');
     assert.ok(await page.locator('#field-video iframe').count());
     await open('service-ccsv.html');
-    const index = page.getByRole('navigation',{name:'本頁目錄'});
-    for (const item of ['申請資格','收費或資助','聯絡方法']) {
+    // 重點區「下一步」的頁內連結：按下後展開並捲動到相應段落
+    const index = page.locator('.glance-next');
+    for (const item of ['申請步驟','收費','聯絡方法']) {
       const link=index.getByRole('link',{name:item,exact:true});
       const id = (await link.getAttribute('href')).slice(1);
       await link.click();

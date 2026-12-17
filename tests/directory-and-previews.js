@@ -91,6 +91,8 @@ const assert = require('node:assert/strict');
     assert.ok(payload.message.includes(name) && payload.message.includes('開放時間需要更新'));
     await page.keyboard.press('Escape');
     await open('service-ccsv.html');
+    // 收起的段落不計入無障礙樹，先展開全部段落
+    await page.evaluate(()=>document.querySelectorAll('details.service-fold').forEach(d=>{d.open=true;}));
     assert.equal(await page.getByRole('columnheader',{name:'級別',exact:true}).count(),1);
     assert.equal(await page.getByRole('progressbar').count(),0);
     // 社區券頁亦有比較表，所以只看有「級別」表頭的共同付款表
