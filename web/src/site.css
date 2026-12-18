@@ -404,6 +404,29 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 .home-directory, .home-guides { min-width: 0; }
 .directory-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 var(--spacing-3); padding-block: var(--spacing-2); border-bottom: .14rem solid var(--color-accent); }
 .directory-heading a { font-weight: 600; }
+/* 服務頁：民間貼士及過來人經驗 */
+.voice-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--spacing-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.voice-card { min-width: 0; display: grid; align-content: start; gap: var(--spacing-2); padding: var(--spacing-4); border: thin solid var(--color-border-emphasized); border-radius: .4rem; background: var(--color-background-surface); }
+.voice-card h3 { margin: 0; }
+.voice-kind { margin: 0; justify-self: start; padding: .1rem var(--spacing-2); border-radius: .25rem; font-size: 1rem; font-weight: 700; color: var(--color-text-accent); background: color-mix(in srgb, var(--color-accent-muted) 30%, var(--color-background-surface)); }
+/* 首頁急難入口：按遇到的情況直達緊急現金援助；手機預設收起成一行 */
+.urgent-entry { border: thin solid var(--color-border-emphasized); border-inline-start: .4rem solid var(--color-accent); border-radius: .4rem; background: color-mix(in srgb, var(--color-accent-muted) 22%, var(--color-background-surface)); }
+.urgent-entry > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-3); min-height: 3.5rem; padding: var(--spacing-3) var(--spacing-4); cursor: pointer; list-style: none; }
+.urgent-entry > summary::-webkit-details-marker { display: none; }
+.urgent-entry > summary::after { content: ""; flex: none; width: .65rem; height: .65rem; margin-inline-end: .35rem; border-inline-end: .16rem solid var(--color-accent); border-block-end: .16rem solid var(--color-accent); transform: rotate(45deg); }
+.urgent-entry[open] > summary::after { transform: rotate(-135deg); }
+.urgent-entry > summary:focus-visible { outline: medium solid var(--color-accent); outline-offset: .12rem; }
+.urgent-entry h2 { margin: 0; font-size: var(--text-heading-3-size); }
+.urgent-body { display: grid; gap: var(--spacing-3); padding: 0 var(--spacing-4) var(--spacing-4); }
+@media (min-width: 40rem) { .urgent-entry h2 { font-size: var(--text-heading-2-size); } .urgent-entry > summary { padding: var(--spacing-4) var(--spacing-5) var(--spacing-2); } .urgent-body { padding: 0 var(--spacing-5) var(--spacing-5); } }
+.urgent-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--spacing-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.urgent-grid li { min-width: 0; }
+.urgent-grid a { height: 100%; min-height: 4.5rem; display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "title arrow" "desc arrow"; align-content: center; align-items: center; column-gap: var(--spacing-3); padding: var(--spacing-3) var(--spacing-4); border: thin solid var(--color-border-emphasized); border-radius: .4rem; background: var(--color-background-surface); color: var(--color-text-primary); text-decoration: none; }
+.urgent-grid strong { grid-area: title; font-size: var(--font-size-lg); line-height: 1.45; }
+.urgent-grid p { grid-area: desc; margin: 0; color: var(--color-text-secondary); line-height: 1.5; font-size: 1rem; }
+.urgent-grid .field-arrow { grid-area: arrow; color: var(--color-text-accent); }
+.urgent-grid a:is(:hover,:focus-visible) { border-color: var(--color-accent); }
+.urgent-grid a:is(:hover,:focus-visible) strong { text-decoration: underline; text-underline-offset: .2em; }
 .field-grid, .section-index ul { list-style: none; margin: 0; padding: 0; }
 .field-grid { display: grid; column-gap: 2.5rem; }
 .field-grid li { min-width: 0; border-bottom: thin solid var(--color-border-emphasized); }
@@ -485,6 +508,9 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 .glance-facts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-3); }
 .glance-facts > div:last-child { grid-column: 1 / -1; }
 @media (min-width: 40rem) { .glance-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .glance-facts > div:last-child { grid-column: auto; } }
+/* 四格（設「多久有結果」）：任何闊度都排成兩行兩格 */
+.glance-facts.glance-facts-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.glance-facts.glance-facts-four > div:last-child { grid-column: auto; }
 @media (max-width: 22rem) { .glance-facts { grid-template-columns: minmax(0, 1fr); } }
 .glance-facts > div { display: grid; align-content: start; gap: var(--spacing-1); padding: var(--spacing-3); border: thin solid var(--color-border-emphasized); border-top: .2rem solid var(--color-accent); border-radius: .4rem; background: var(--color-background-surface); }
 .glance-facts dt { color: var(--color-text-secondary); font-size: 1rem; }

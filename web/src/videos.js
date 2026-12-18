@@ -2,6 +2,7 @@
 // 例：https://youtube.com/shorts/AbCdEf12345 → home: "AbCdEf12345"
 export const VIDEOS = {
   home: "LYAdw2kdGCY",
+  relief: "",
   elderly: "wxprHD_ZUwo",
   rehab: "2w8hTTq4bu4",
   youth: "aZTV8aloYjA",

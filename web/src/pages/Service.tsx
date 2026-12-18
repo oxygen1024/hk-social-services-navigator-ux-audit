@@ -12,9 +12,10 @@ import {serviceChecked} from '../reviews.js';
 import {Page, Calls, DataTable, useTerms, termsIn, VideoCard, contactLink} from '../ui';
 import {ServiceDiagram} from '../diagrams';
 import {CIVIL} from '../civil.js';
+import {VOICES, VOICE_KIND} from '../voices.js';
 import {comparisonsFor} from '../comparisons.js';
 import {SaveButton, useDistrict, DistrictSelector, UnitList} from '../features';
-import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, ROUTES, fieldUrl, serviceContacts, COPAY_LEVELS} from '../catalog.js';
+import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, ROUTES, fieldUrl, serviceContacts, COPAY_LEVELS, urgentFor} from '../catalog.js';
 
 // 社區券共同付款：六級（社署頁面列明 5%、8%、12%、16%、25%、40%）
 function CopayChart() {
@@ -101,6 +102,10 @@ export default function Service() {
   const cat = Object.fromEntries(CATEGORIES)[s.cat];
   const others = SERVICES.filter((o: any) => o.cat === s.cat && o.id !== s.id);
   const guides = comparisonsFor(s.id);
+  // 與本頁範疇相關的急難援助（緊急現金援助範疇本身的服務頁不顯示）
+  const urgent = urgentFor(s);
+  // 民間貼士及過來人經驗（官方網頁沒有寫的實用資料）
+  const voices: any[] = (VOICES as Record<string, any[]>)[s.id] || [];
   const bullets = (items: string[]) => <List listStyle="disc">{items.map(t => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>;
   // 欄位較多的表格：手機上按 split 拆成幾個較窄的表格
   const splitTable = (rows: string[][], split?: number[][]) => split ? <>
@@ -182,10 +187,11 @@ export default function Service() {
       <section className="service-glance" aria-label="重點">
         <section className="glance-main">
           <Text type="large">{rich(s.what)}</Text>
-          <dl className="glance-facts">
-            <div><dt>費用</dt><dd>{s.fund}</dd>
+          <dl className={'glance-facts' + (s.speed ? ' glance-facts-four' : '')}>
+            <div><dt>{s.aid ? '援助形式' : '費用'}</dt><dd>{s.aid || s.fund}</dd>
               {costBrief ? <dd className="glance-note">{rich(costBrief)}</dd> : hasCost && <dd className="glance-note">{jump('cost', '查看金額')}</dd>}</div>
             <div><dt>申請途徑</dt><dd>{s.routeLabel || ROUTES[s.route]}</dd></div>
+            {s.speed && <div><dt>多久有結果</dt><dd>{s.speed}</dd></div>}
             <div><dt>查詢電話</dt>
               {contacts.length <= 2 ? <>
                 <dd><a className="glance-tel" href={contactLink(contacts[0][0], contacts[0][1]).href}>{contactLink(contacts[0][0], contacts[0][1]).text}</a></dd>
@@ -193,6 +199,7 @@ export default function Service() {
               </> : <dd className="glance-note">{jump('service-contacts', `按地區或單位查看 ${contacts.length} 個電話`)}</dd>}</div>
           </dl>
           {s.contactJump && <Link href="#service-contacts" hasUnderline onClick={() => reveal('service-contacts')}>{s.contactJump}</Link>}
+          {voices.length > 0 && jump('voices', `官方沒有寫的事：${voices.length} 條民間貼士及過來人經驗`)}
           {s.youtube && next}
           <HStack gap={2} wrap="wrap"><SaveButton id={s.id} name={s.name} /><Button label="資料有誤回報" variant="ghost" onClick={report} /></HStack>
         </section>
@@ -235,6 +242,19 @@ export default function Service() {
           </Fold>
         </section>
         {wideCost && cost}
+        {voices.length > 0 && <section className="service-span">
+          <Fold id="voices" title="民間貼士及過來人經驗" primary>
+            <Text>以下是官方網頁沒有寫的實用資料，來自民間機構、傳媒、監察報告及用家分享。</Text>
+            <ul className="voice-grid">{voices.map((v: any) => <li key={v.title} className="voice-card">
+              <p className="voice-kind">{(VOICE_KIND as Record<string, string>)[v.kind]}</p>
+              <Heading level={3}>{v.title}</Heading>
+              <Text>{rich(v.text)}</Text>
+              {v.official && <Text><Text weight="bold">與官方資料比較：</Text>{rich(v.official)}</Text>}
+              <Text type="supporting" color="secondary">來源：<Link href={v.url} target="_blank" rel="noopener noreferrer" hasUnderline>{v.source}（外部網站，另開分頁）</Link>｜{v.sourceType}｜{v.date}{v.note ? `｜${v.note}` : ''}</Text>
+            </li>)}</ul>
+            <Text type="supporting" color="secondary">民間資料並非官方規定，個人經驗亦因人而異。申請資格、金額及安排以負責部門為準。</Text>
+          </Fold>
+        </section>}
       </section>
 
       {s.policy && <Text><Text weight="bold">最新政策：</Text>{rich(s.policy[0])}<Link href={s.policy[1]} target="_blank" rel="noopener noreferrer" hasUnderline>{s.policy[2] || '施政報告原文'}</Link></Text>}
@@ -242,6 +262,12 @@ export default function Service() {
       {UNIT_KINDS[s.id] && <NearbyUnits kinds={UNIT_KINDS[s.id]} />}
 
       <section className="service-more" aria-label="更多資料">
+        {urgent.length > 0 && <Fold id="urgent-help" title="急需現金或即時援助？">
+          <Text>申請或輪候服務期間，如短時間內需要現金、食物或住宿，可查看以下援助：</Text>
+          <List listStyle="disc">{urgent.slice(0, 6).map((o: any) => <ListItem key={o.id} label={<Text><Link href={serviceUrl(o.id)} hasUnderline>{o.name}</Link>：{o.aid || o.fund}，{o.routeLabel || ROUTES[o.route]}</Text>} />)}</List>
+          <Link href={fieldUrl('relief')} hasUnderline>查看全部緊急現金援助</Link>
+        </Fold>}
+
         {s.myths && <Fold id="myths" title="常見誤解">
           <Text>網上及社交媒體流傳的說法，有時引用舊數字或舊安排。以下列出常見說法，並按官方資料說明實際情況：</Text>
           <List listStyle="disc">{s.myths.map(([claim, fact]: string[]) => <ListItem key={claim} label={<Text>「{claim}」：{rich(fact)}</Text>} />)}</List>

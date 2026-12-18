@@ -12,6 +12,7 @@ import * as housing from './fields/housing.js';
 import * as health from './fields/health.js';
 import * as work from './fields/work.js';
 import * as support from './fields/support.js';
+import * as relief from './fields/relief.js';
 
 // 補充服務：併入相應範疇
 const extend = (base, more) => ({
@@ -29,10 +30,10 @@ const elderly = {
   NEEDS: elderlyData.NEEDS,
   SERVICES: elderlyData.SERVICES,
 };
-const parts = [elderly, extend(rehab, moreRehab), extend(youth, moreYouth), extend(socsec, moreSocsec), family, edu, health, housing, work, support].filter(p => p.SERVICES.length);
+const parts = [relief, elderly, extend(rehab, moreRehab), extend(youth, moreYouth), extend(socsec, moreSocsec), family, edu, health, housing, work, support].filter(p => p.SERVICES.length);
 
 // 服務頁「服務如何提供幫助？」的對象名稱
-const USER_LABEL = {elderly: '對長者', rehab: '對殘疾人士／精神復元人士', youth: '對兒童及青少年', socsec: '對申請人', edu: '對學生', family: '對求助者', housing: '對申請住戶', health: '對病人', work: '對求職者及在職人士', support: '對求助者'};
+const USER_LABEL = {elderly: '對長者', rehab: '對殘疾人士／精神復元人士', youth: '對兒童及青少年', socsec: '對申請人', edu: '對學生', family: '對求助者', housing: '對申請住戶', health: '對病人', work: '對求職者及在職人士', support: '對求助者', relief: '對求助者'};
 
 export const FIELDS = parts.map(p => ({...p.FIELD, userLabel: USER_LABEL[p.FIELD.id] || '對服務使用者'}));
 export {fieldUrl, serviceUrl, canonicalId, centreUrl} from './paths.js';
@@ -41,7 +42,11 @@ export const CATEGORIES = parts.flatMap(p => p.CATEGORIES.map(([id, label]) => [
 export const NEEDS_BY_FIELD = Object.fromEntries(parts.map(p => [p.FIELD.id, p.NEEDS]));
 export const NEEDS = Object.assign({}, ...parts.map(p => p.NEEDS));
 // extraCats：同一服務亦列於其他類別（例如高齡津貼亦屬社會保障）
-const allServices = parts.flatMap(p => p.SERVICES.map(s => ({...s, field: p.FIELD.id})));
+// 其他範疇的服務如同屬急難援助（relief.js 的 ALSO），一併列在「緊急現金援助」的類別及需要之下
+const also = Object.fromEntries(relief.ALSO.map(([id, cats, needs]) => [id, {cats, needs}]));
+const allServices = parts.flatMap(p => p.SERVICES.map(s => ({...s, field: p.FIELD.id}))).map(s => also[s.id] ? {
+  ...s, extraCats: [...(s.extraCats || []), ...also[s.id].cats], needs: [...s.needs, ...also[s.id].needs],
+} : s);
 const carerSupport = allServices.find(s => s.id === 'rehab-carer-hotline');
 export const SERVICES = allServices.filter(s => s !== carerSupport).map(s => s.id === 'carer-line' ? {
   ...s, extraCats: [carerSupport.cat], needs: [...s.needs, ...carerSupport.needs],
@@ -88,3 +93,10 @@ export const serviceContacts = s => s.contacts.length ? s.contacts : (s.field ==
 
 // 社區券共同付款：六級長者支付的百分比（社署頁面列明 5%、8%、12%、16%、25%、40%）
 export const COPAY_LEVELS = [5, 8, 12, 16, 25, 40];
+
+// 其他範疇的服務頁：列出與該範疇相關的急難援助（每個類別的服務，不包括本頁自己）
+export const urgentFor = s => {
+  if (s.field === 'relief') return [];
+  const cats = relief.URGENT_FOR_FIELD[s.field] || [];
+  return SERVICES.filter(o => o.id !== s.id && cats.some(c => o.cat === c || (o.extraCats || []).includes(c)));
+};
