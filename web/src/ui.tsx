@@ -72,7 +72,7 @@ export function Calls({items}: {items: string[][]}) {
 export function Tags({s}: {s: any}) {
   return (
     <HStack gap={3} wrap="wrap" className="service-facts">
-      <dl><dt>費用</dt><dd>{s.fund}</dd></dl>
+      <dl><dt>{s.aid ? '援助' : '費用'}</dt><dd>{s.aid || s.fund}</dd></dl>
       <dl><dt>申請</dt><dd>{s.routeLabel || ROUTES[s.route]}</dd></dl>
     </HStack>
   );
