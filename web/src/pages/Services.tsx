@@ -11,7 +11,7 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Page, Calls, Tags, VideoCard} from '../ui';
 import {SaveButton, useDistrict, DistrictSelector, UnitList, KindSelector} from '../features';
 import {CATEGORIES, SERVICES, FIELDS, ROUTES, fieldUrl, serviceUrl} from '../catalog.js';
-import {VIDEOS} from '../videos.js';
+import {VIDEOS, liveVideo} from '../videos.js';
 import {terms, score, coreTerms} from '../search.js';
 
 const norm = (v: string) => v.normalize('NFKC').trim().toLowerCase();
@@ -66,7 +66,7 @@ export default function Services() {
     (!route || s.route === route || s.alsoRoutes?.includes(route)));
   const filtered = q || fund !== 'all' || route;
 
-  const fieldVideo = field && (VIDEOS as Record<string, string>)[field.id];
+  const fieldVideo = field && liveVideo((VIDEOS as Record<string, string>)[field.id]);
   const centreFinder = (
     <VStack gap={3}>
         {!centresOnly && <Heading level={2}>尋找就近服務中心</Heading>}

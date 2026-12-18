@@ -15,6 +15,7 @@ import * as support from './fields/support.js';
 import * as relief from './fields/relief.js';
 import * as bereave from './fields/bereave.js';
 import * as legal from './fields/legal.js';
+import {liveVideo} from './videos.js';
 
 // 補充服務：併入相應範疇
 const extend = (base, more) => ({
@@ -49,7 +50,7 @@ const also = {};
 for (const [id, cats, needs] of parts.flatMap(p => p.ALSO || [])) {
   also[id] = {cats: [...(also[id]?.cats || []), ...cats], needs: [...(also[id]?.needs || []), ...needs]};
 }
-const allServices = parts.flatMap(p => p.SERVICES.map(s => ({...s, field: p.FIELD.id}))).map(s => also[s.id] ? {
+const allServices = parts.flatMap(p => p.SERVICES.map(s => ({...s, field: p.FIELD.id, ...(s.youtube ? {youtube: liveVideo(s.youtube)} : {})}))).map(s => also[s.id] ? {
   ...s, extraCats: [...(s.extraCats || []), ...also[s.id].cats], needs: [...s.needs, ...also[s.id].needs],
 } : s);
 const carerSupport = allServices.find(s => s.id === 'rehab-carer-hotline');
