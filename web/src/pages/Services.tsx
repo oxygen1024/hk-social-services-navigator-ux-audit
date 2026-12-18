@@ -23,7 +23,7 @@ function ServiceRow({s, showEnglish}: {s: any; showEnglish: boolean}) {
     <li className="service-row">
       <a className="service-row-main" href={serviceUrl(s.id)}>
         <strong className="service-row-link">{s.name}<ArrowRightIcon aria-hidden="true" /></strong>
-        {showEnglish && <Text color="secondary" lang="en">{s.en}</Text>}
+        {showEnglish && s.en && <Text color="secondary" lang="en">{s.en}</Text>}
         <Tags s={s} />
         <Text>{s.what.replace(/\*\*/g, '')}</Text>
       </a>

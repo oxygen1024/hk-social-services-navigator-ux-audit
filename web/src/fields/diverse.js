@@ -35,6 +35,7 @@ export const ALSO = [
   ["legal-lrd", ["diverse-fdh"], ["diverse-fdh"]],
   ["legal-mecab", ["diverse-fdh"], ["diverse-fdh"]],
   ["legal-lt", ["diverse-fdh"], ["diverse-fdh"]],
+  ["relief-bethune", ["diverse-fdh"], ["diverse-fdh"]],
 ];
 
 export const SERVICES = [

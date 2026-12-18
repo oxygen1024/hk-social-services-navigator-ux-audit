@@ -180,7 +180,7 @@ export default function Service() {
             <BreadcrumbItem href={`${fieldUrl(s.field)}#cat-${s.cat}`}>{cat}</BreadcrumbItem>
           </Breadcrumbs>
           <Heading level={1}>{s.name}</Heading>
-          <Text color="secondary" lang="en">{s.en}</Text>
+          {s.en && <Text color="secondary" lang="en">{s.en}</Text>}
         </VStack>
       </header>
 
