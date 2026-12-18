@@ -404,11 +404,14 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 .home-directory, .home-guides { min-width: 0; }
 .directory-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 var(--spacing-3); padding-block: var(--spacing-2); border-bottom: .14rem solid var(--color-accent); }
 .directory-heading a { font-weight: 600; }
-/* 服務頁：民間貼士及過來人經驗 */
-.voice-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--spacing-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
-.voice-card { min-width: 0; display: grid; align-content: start; gap: var(--spacing-2); padding: var(--spacing-4); border: thin solid var(--color-border-emphasized); border-radius: .4rem; background: var(--color-background-surface); }
-.voice-card h3 { margin: 0; }
-.voice-kind { margin: 0; justify-self: start; padding: .1rem var(--spacing-2); border-radius: .25rem; font-size: 1rem; font-weight: 700; color: var(--color-text-accent); background: color-mix(in srgb, var(--color-accent-muted) 30%, var(--color-background-surface)); }
+/* 服務頁：過來人提醒。每項一句重點，按開才看原文及出處 */
+.voice-list { list-style: none; margin: 0; padding: 0; border-top: thin solid var(--color-border-emphasized); }
+.voice-list > li { border-bottom: thin solid var(--color-border-emphasized); }
+.voice-item > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-3); min-height: 3rem; padding-block: var(--spacing-2); font-weight: 600; cursor: pointer; list-style: none; }
+.voice-item > summary::-webkit-details-marker { display: none; }
+.voice-item > summary::after { content: '原因 ▾'; flex: none; font-size: .9em; font-weight: 400; color: var(--color-text-accent); white-space: nowrap; }
+.voice-item[open] > summary::after { content: '收起 ▴'; }
+.voice-more { display: grid; gap: var(--spacing-2); padding: 0 0 var(--spacing-4); }
 /* 首頁急難入口：按遇到的情況直達緊急現金援助；手機預設收起成一行 */
 .urgent-entry { border: thin solid var(--color-border-emphasized); border-inline-start: .4rem solid var(--color-accent); border-radius: .4rem; background: color-mix(in srgb, var(--color-accent-muted) 22%, var(--color-background-surface)); }
 .urgent-entry > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-3); min-height: 3.5rem; padding: var(--spacing-3) var(--spacing-4); cursor: pointer; list-style: none; }

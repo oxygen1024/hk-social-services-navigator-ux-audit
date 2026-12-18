@@ -12,7 +12,7 @@ import {serviceChecked} from '../reviews.js';
 import {Page, Calls, DataTable, useTerms, termsIn, VideoCard, contactLink} from '../ui';
 import {ServiceDiagram} from '../diagrams';
 import {CIVIL} from '../civil.js';
-import {VOICES, VOICE_KIND} from '../voices.js';
+import {VOICES, VOICE_DO} from '../voices.js';
 import {comparisonsFor} from '../comparisons.js';
 import {SaveButton, useDistrict, DistrictSelector, UnitList} from '../features';
 import {CATEGORIES, SERVICES, TERMS, FIELD_BY_ID, ROUTES, fieldUrl, serviceContacts, COPAY_LEVELS, urgentFor} from '../catalog.js';
@@ -104,7 +104,7 @@ export default function Service() {
   const guides = comparisonsFor(s.id);
   // 與本頁範疇相關的急難援助（緊急現金援助範疇本身的服務頁不顯示）
   const urgent = urgentFor(s);
-  // 民間貼士及過來人經驗（官方網頁沒有寫的實用資料）
+  // 過來人提醒（官方網頁沒有寫的實用資料）：先顯示一句重點，原文及出處按開才看
   const voices: any[] = (VOICES as Record<string, any[]>)[s.id] || [];
   const bullets = (items: string[]) => <List listStyle="disc">{items.map(t => <ListItem key={t} label={<Text>{rich(t)}</Text>} />)}</List>;
   // 欄位較多的表格：手機上按 split 拆成幾個較窄的表格
@@ -199,7 +199,7 @@ export default function Service() {
               </> : <dd className="glance-note">{jump('service-contacts', `按地區或單位查看 ${contacts.length} 個電話`)}</dd>}</div>
           </dl>
           {s.contactJump && <Link href="#service-contacts" hasUnderline onClick={() => reveal('service-contacts')}>{s.contactJump}</Link>}
-          {voices.length > 0 && jump('voices', `官方沒有寫的事：${voices.length} 條民間貼士及過來人經驗`)}
+          {voices.length > 0 && jump('voices', `過來人提醒：${voices.length} 項官方網頁沒有寫的事`)}
           {s.youtube && next}
           <HStack gap={2} wrap="wrap"><SaveButton id={s.id} name={s.name} /><Button label="資料有誤回報" variant="ghost" onClick={report} /></HStack>
         </section>
@@ -243,16 +243,19 @@ export default function Service() {
         </section>
         {wideCost && cost}
         {voices.length > 0 && <section className="service-span">
-          <Fold id="voices" title="民間貼士及過來人經驗" primary>
-            <Text>以下是官方網頁沒有寫的實用資料，來自民間機構、傳媒、監察報告及用家分享。</Text>
-            <ul className="voice-grid">{voices.map((v: any) => <li key={v.title} className="voice-card">
-              <p className="voice-kind">{(VOICE_KIND as Record<string, string>)[v.kind]}</p>
-              <Heading level={3}>{v.title}</Heading>
-              <Text>{rich(v.text)}</Text>
-              {v.official && <Text><Text weight="bold">與官方資料比較：</Text>{rich(v.official)}</Text>}
-              <Text type="supporting" color="secondary">來源：<Link href={v.url} target="_blank" rel="noopener noreferrer" hasUnderline>{v.source}（外部網站，另開分頁）</Link>｜{v.sourceType}｜{v.date}{v.note ? `｜${v.note}` : ''}</Text>
+          <Fold id="voices" title="過來人提醒" primary>
+            <Text>官方網頁沒有寫，但辦手續前值得知道。每項一句；想知道原因及出處，可按開。</Text>
+            <ul className="voice-list">{voices.map((v: any) => <li key={v.title}>
+              <details className="voice-item">
+                <summary>{(VOICE_DO as Record<string, string>)[v.title] || v.title}</summary>
+                <div className="voice-more">
+                  <Text>{rich(v.text)}</Text>
+                  {v.official && <Text><Text weight="bold">與官方資料比較：</Text>{rich(v.official)}</Text>}
+                  <Text type="supporting" color="secondary">來源：<Link href={v.url} target="_blank" rel="noopener noreferrer" hasUnderline>{v.source}（外部網站，另開分頁）</Link>｜{v.sourceType}｜{v.date}{v.note ? `｜${v.note}` : ''}</Text>
+                </div>
+              </details>
             </li>)}</ul>
-            <Text type="supporting" color="secondary">民間資料並非官方規定，個人經驗亦因人而異。申請資格、金額及安排以負責部門為準。</Text>
+            <Text type="supporting" color="secondary">以上並非官方規定，個人經驗亦因人而異。資格、金額及安排以負責部門為準。</Text>
           </Fold>
         </section>}
       </section>
