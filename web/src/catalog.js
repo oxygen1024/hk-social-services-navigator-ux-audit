@@ -11,6 +11,10 @@ import * as family from './fields/family.js';
 import * as housing from './fields/housing.js';
 import * as health from './fields/health.js';
 import * as moreHealth from './fields/more-health.js';
+import * as moreFamily from './fields/more-family.js';
+import * as moreLegal from './fields/more-legal.js';
+import * as moreRehabSensory from './fields/more-rehab-sensory.js';
+import * as moreSupport from './fields/more-support.js';
 import * as work from './fields/work.js';
 import * as support from './fields/support.js';
 import * as relief from './fields/relief.js';
@@ -20,13 +24,13 @@ import * as diverse from './fields/diverse.js';
 import {liveVideo} from './videos.js';
 
 // 補充服務：併入相應範疇
-const extend = (base, more) => ({
+const extend = (base, ...mores) => ({
   FIELD: base.FIELD,
-  CATEGORIES: [...base.CATEGORIES, ...(more.NEW_CATEGORIES || [])],
+  CATEGORIES: [...base.CATEGORIES, ...mores.flatMap(m => m.NEW_CATEGORIES || [])],
   // 「不清楚」一律排在最後
-  NEEDS: Object.fromEntries(Object.entries({...base.NEEDS, ...(more.NEW_NEEDS || {})}).sort((a, b) => +a[0].endsWith('unsure') - +b[0].endsWith('unsure'))),
-  SERVICES: [...base.SERVICES, ...more.MORE],
-  ALSO: [...(base.ALSO || []), ...(more.ALSO || [])],
+  NEEDS: Object.fromEntries(Object.entries(Object.assign({}, base.NEEDS, ...mores.map(m => m.NEW_NEEDS || {}))).sort((a, b) => +a[0].endsWith('unsure') - +b[0].endsWith('unsure'))),
+  SERVICES: [...base.SERVICES, ...mores.flatMap(m => m.MORE)],
+  ALSO: [...(base.ALSO || []), ...mores.flatMap(m => m.ALSO || [])],
 });
 
 export {CHECKED, CENTRE_LIST, ROUTES} from './data.js';
@@ -37,7 +41,7 @@ const elderly = {
   NEEDS: elderlyData.NEEDS,
   SERVICES: elderlyData.SERVICES,
 };
-const parts = [relief, bereave, elderly, extend(rehab, moreRehab), extend(youth, moreYouth), extend(socsec, moreSocsec), family, edu, extend(health, moreHealth), housing, work, diverse, legal, support].filter(p => p.SERVICES.length);
+const parts = [relief, bereave, elderly, extend(rehab, moreRehab, moreRehabSensory), extend(youth, moreYouth), extend(socsec, moreSocsec), extend(family, moreFamily), edu, extend(health, moreHealth), housing, work, diverse, extend(legal, moreLegal), extend(support, moreSupport)].filter(p => p.SERVICES.length);
 
 // 服務頁「服務如何提供幫助？」的對象名稱
 const USER_LABEL = {elderly: '對長者', rehab: '對殘疾人士／精神復元人士', youth: '對兒童及青少年', socsec: '對申請人', edu: '對學生', family: '對求助者', housing: '對申請住戶', health: '對病人', work: '對求職者及在職人士', support: '對求助者', relief: '對求助者', bereave: '對家屬', legal: '對當事人', diverse: '對當事人'};
