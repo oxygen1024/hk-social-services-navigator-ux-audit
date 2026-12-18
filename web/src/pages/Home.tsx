@@ -23,6 +23,7 @@ const topics: Record<string, string> = {
   health: '醫療費減免、藥物資助及牙科',
   housing: '公屋、租金援助及過渡性房屋',
   work: '搵工、再培訓及在職家庭津貼',
+  diverse: '傳譯、外傭求助、新來港及跨境家庭',
   legal: '拖糧工傷、欠債租務及法律諮詢',
   support: '食物援助、露宿者支援及交通優惠',
 };
