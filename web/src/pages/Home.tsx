@@ -20,7 +20,7 @@ const topics: Record<string, string> = {
   socsec: '綜援、傷殘津貼及緊急援助',
   family: '幼兒照顧、寄養、家庭危機及保護',
   edu: '學費、書簿、上學交通及學習支援',
-  health: '醫療費減免、藥物資助及牙科',
+  health: '醫療費減免、身體檢查、情緒輔導及戒毒',
   housing: '公屋、租金援助及過渡性房屋',
   work: '搵工、再培訓及在職家庭津貼',
   diverse: '傳譯、外傭求助、新來港及跨境家庭',
