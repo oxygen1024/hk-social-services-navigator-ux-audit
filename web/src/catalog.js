@@ -14,6 +14,7 @@ import * as work from './fields/work.js';
 import * as support from './fields/support.js';
 import * as relief from './fields/relief.js';
 import * as bereave from './fields/bereave.js';
+import * as legal from './fields/legal.js';
 
 // 補充服務：併入相應範疇
 const extend = (base, more) => ({
@@ -31,10 +32,10 @@ const elderly = {
   NEEDS: elderlyData.NEEDS,
   SERVICES: elderlyData.SERVICES,
 };
-const parts = [relief, bereave, elderly, extend(rehab, moreRehab), extend(youth, moreYouth), extend(socsec, moreSocsec), family, edu, health, housing, work, support].filter(p => p.SERVICES.length);
+const parts = [relief, bereave, elderly, extend(rehab, moreRehab), extend(youth, moreYouth), extend(socsec, moreSocsec), family, edu, health, housing, work, legal, support].filter(p => p.SERVICES.length);
 
 // 服務頁「服務如何提供幫助？」的對象名稱
-const USER_LABEL = {elderly: '對長者', rehab: '對殘疾人士／精神復元人士', youth: '對兒童及青少年', socsec: '對申請人', edu: '對學生', family: '對求助者', housing: '對申請住戶', health: '對病人', work: '對求職者及在職人士', support: '對求助者', relief: '對求助者', bereave: '對家屬'};
+const USER_LABEL = {elderly: '對長者', rehab: '對殘疾人士／精神復元人士', youth: '對兒童及青少年', socsec: '對申請人', edu: '對學生', family: '對求助者', housing: '對申請住戶', health: '對病人', work: '對求職者及在職人士', support: '對求助者', relief: '對求助者', bereave: '對家屬', legal: '對當事人'};
 
 export const FIELDS = parts.map(p => ({...p.FIELD, userLabel: USER_LABEL[p.FIELD.id] || '對服務使用者'}));
 export {fieldUrl, serviceUrl, canonicalId, centreUrl} from './paths.js';
@@ -93,7 +94,8 @@ export const withAbbr = s => (ABBR[s.id] ? `${s.name}（${ABBR[s.id]}）` : s.na
 // 服務沒有列出聯絡方法時，服務頁顯示的熱線（長者及康復服務：照顧者支援專線；其他：社署熱線）
 const FALLBACK_CARE = [['不知道應聯絡誰？照顧者支援專線，24 小時由社工接聽', '182183', '']];
 const FALLBACK_OTHER = [['不知道應聯絡誰？社署熱線，可查詢福利服務及轉介', '23432255', '']];
-export const serviceContacts = s => s.contacts.length ? s.contacts : (s.field === 'elderly' || s.field === 'rehab' ? FALLBACK_CARE : FALLBACK_OTHER);
+const FALLBACK_LEGAL = [['不知道應找誰？香港律師會免費法律諮詢專線（星期一至五上午 9 時至下午 5 時 30 分），由義務律師回電', '82008002', '']];
+export const serviceContacts = s => s.contacts.length ? s.contacts : (s.field === 'elderly' || s.field === 'rehab' ? FALLBACK_CARE : s.field === 'legal' ? FALLBACK_LEGAL : FALLBACK_OTHER);
 
 // 社區券共同付款：六級長者支付的百分比（社署頁面列明 5%、8%、12%、16%、25%、40%）
 export const COPAY_LEVELS = [5, 8, 12, 16, 25, 40];

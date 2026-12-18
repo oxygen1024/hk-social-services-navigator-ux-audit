@@ -13,7 +13,7 @@ import {VIDEOS} from '../videos.js';
 // Short index entries; the full introductions stay on each field's own page.
 const topics: Record<string, string> = {
   relief: '火災意外、拖糧、殮葬費及即時食物',
-  bereave: '死亡登記、火葬撒灰、遺產及喪親支援',
+  bereave: '死亡登記、火葬撒灰及遺產',
   elderly: '送飯、日間照顧、暫託及院舍',
   rehab: '幼兒訓練、社區康復及照顧者支援',
   youth: '成長、情緒、課餘託管及外展',
@@ -23,7 +23,8 @@ const topics: Record<string, string> = {
   health: '醫療費減免、藥物資助及牙科',
   housing: '公屋、租金援助及過渡性房屋',
   work: '搵工、再培訓及在職家庭津貼',
-  support: '食物援助、露宿者支援及法律諮詢',
+  legal: '拖糧工傷、欠債租務及法律諮詢',
+  support: '食物援助、露宿者支援及交通優惠',
 };
 // 急難入口：按「遇到甚麼事」直達緊急現金援助的類別；只顯示已有服務的類別
 const URGENT: Record<string, [string, string]> = {
