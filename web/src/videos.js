@@ -6,6 +6,7 @@ export const VIDEOS = {
   bereave: "",
   legal: "",
   diverse: "",
+  daily: "",
   elderly: "wxprHD_ZUwo",
   rehab: "2w8hTTq4bu4", // 暫停顯示，見下面 ON_HOLD
   youth: "aZTV8aloYjA",
