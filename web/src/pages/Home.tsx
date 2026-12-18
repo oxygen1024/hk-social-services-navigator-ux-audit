@@ -13,6 +13,7 @@ import {VIDEOS} from '../videos.js';
 // Short index entries; the full introductions stay on each field's own page.
 const topics: Record<string, string> = {
   relief: '火災意外、拖糧、殮葬費及即時食物',
+  bereave: '死亡登記、火葬撒灰、遺產及喪親支援',
   elderly: '送飯、日間照顧、暫託及院舍',
   rehab: '幼兒訓練、社區康復及照顧者支援',
   youth: '成長、情緒、課餘託管及外展',
