@@ -9,7 +9,7 @@ import {Stepper, Step} from '@astryxdesign/core/Stepper';
 import {Table} from '@astryxdesign/core/Table';
 import {canonicalId, contentLink, serviceUrl} from '../paths.js';
 import {serviceChecked} from '../reviews.js';
-import {Page, Calls, DataTable, useTerms, termsIn, VideoCard, contactLink} from '../ui';
+import {Page, Calls, DataTable, useTerms, termsIn, VideoCard, contactLink, isWebContact} from '../ui';
 import {ServiceDiagram} from '../diagrams';
 import {CIVIL} from '../civil.js';
 import {VOICES, VOICE_DO} from '../voices.js';
@@ -192,7 +192,7 @@ export default function Service() {
               {costBrief ? <dd className="glance-note">{rich(costBrief)}</dd> : hasCost && <dd className="glance-note">{jump('cost', '查看金額')}</dd>}</div>
             <div><dt>申請途徑</dt><dd>{s.routeLabel || ROUTES[s.route]}</dd></div>
             {s.speed && <div><dt>多久有結果</dt><dd>{s.speed}</dd></div>}
-            <div><dt>查詢電話</dt>
+            <div><dt>{isWebContact(contacts[0][1]) ? '查詢方法' : '查詢電話'}</dt>
               {contacts.length <= 2 ? <>
                 <dd><a className="glance-tel" href={contactLink(contacts[0][0], contacts[0][1]).href}>{contactLink(contacts[0][0], contacts[0][1]).text}</a></dd>
                 <dd className="glance-note">{contacts[0][0]}{contacts[0][2] ? `｜${contacts[0][2]}` : ''}</dd>

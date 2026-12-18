@@ -51,8 +51,9 @@ export const termsIn = (name: string) => TERMS.filter(([zh]: string[]) => name.i
 // 七位數熱線按官方寫法分組：綜合戒煙熱線 1833 183、平和基金戒賭熱線 183 4633
 const TEL_DISPLAY: Record<string, string> = {'1833183': '1833 183', '1834633': '183 4633'};
 export const telText = (n: string) => TEL_DISPLAY[n] ?? (n.length === 6 ? `${n.slice(0, 3)} ${n.slice(3)}` : n.length === 8 ? `${n.slice(0, 4)} ${n.slice(4)}` : n);
-// WhatsApp 文字支援號碼以 WhatsApp 開啟，其餘撥號
-export const contactLink = (who: string, n: string) => /WhatsApp/.test(who) ? {href: `https://wa.me/852${n}`, text: `WhatsApp ${telText(n)}`} : {href: `tel:${n}`, text: telText(n)};
+// 機構沒有公開電話、只有網上表格：號碼一欄放網址，連結開啟該表格。WhatsApp 文字支援號碼以 WhatsApp 開啟，其餘撥號
+export const isWebContact = (n: string) => /^https?:/.test(n);
+export const contactLink = (who: string, n: string) => isWebContact(n) ? {href: n, text: '網上聯絡表格'} : /WhatsApp/.test(who) ? {href: `https://wa.me/852${n}`, text: `WhatsApp ${telText(n)}`} : {href: `tel:${n}`, text: telText(n)};
 
 export function Calls({items}: {items: string[][]}) {
   return (

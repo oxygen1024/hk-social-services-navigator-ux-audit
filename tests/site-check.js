@@ -95,7 +95,8 @@ const shots = process.argv[2];
     assert.strictEqual(h[0], "門檻：誰可以使用？", `${id} 第一段不是門檻`);
     assert.deepStrictEqual(h.slice(1, 3), ["這項服務適合哪些人士？", "服務如何提供幫助？"], `${id} 沒有服務簡介`);
     assert.ok(h.includes("如何申請"), `${id} 沒有申請步驟`);
-    assert.ok((await p.locator('[role=main] a[href^="tel:"]').count()) >= 1, `${id} 沒有電話`);
+    // 每頁要有聯絡方法：電話；機構官方沒有公開電話的，要有官方網上聯絡表格
+    assert.ok((await p.locator('[role=main] a[href^="tel:"]').count()) + (await p.locator('[role=main] a.glance-tel[href^="http"]').count()) >= 1, `${id} 沒有電話或網上聯絡表格`);
     assert.ok(!(await p.textContent("[role=main]")).includes("undefined"), `${id} 有 undefined`);
     await noOverflow(id);
     if (shots && ["home-support", "ccsv", "ssa"].includes(id)) await p.screenshot({ path: `${shots}/320-service-${id}.png`, fullPage: true });
