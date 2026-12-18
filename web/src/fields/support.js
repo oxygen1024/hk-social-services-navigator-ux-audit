@@ -124,7 +124,7 @@ export const SERVICES = [
     name: "少數族裔外展隊及少數族裔人士支援服務中心",
     en: "Outreaching Teams for Ethnic Minorities; Support Service Centres for Ethnic Minorities",
     alias: ["融匯", "CHEER", "少數族裔"],
-    fund: "免費",
+    fund: "資助",
     route: "direct",
     needs: ["support-em", "support-unsure"],
     what: "如果語言或文化差異令你難以尋找福利服務，少數族裔外展隊可協助聯絡適合的機構。民政事務總署資助的少數族裔支援服務中心另有社區支援。",

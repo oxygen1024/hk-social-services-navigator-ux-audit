@@ -34,7 +34,7 @@ for (const s of data.services) {
   assert(!/(^|\n)｜/.test(s.text), `${s.id}：表格首格不可留空`);
 }
 const text = id => data.services.find(s => s.id === id).text;
-assert.match(text('rcsv'), /【資助宿位、改善買位、院舍券及自費院舍有何分別？】[\s\S]*平均輪候時間——津助／合約院舍：24 個月/, '比較表');
+assert.match(text('rcsv'), /【資助宿位、改善買位、院舍券及自費院舍有何分別？】[\s\S]*平均輪候時間——津助／合約院舍：23 個月/, '比較表');
 assert.match(text('ccsv'), /6｜40%｜60%/, '社區券共同付款級別');
 assert.match(text('socsec-cssa'), /綜援：申請流程：第一步/, '流程圖文字');
 assert.match(text('assessment'), /照顧者支援專線，24 小時由社工接聽｜182 183/, '後備熱線');
