@@ -27,6 +27,7 @@ export const NEEDS = {
 // [服務 id, 額外類別, 額外需要]
 export const ALSO = [
   ["relief-twfuneral", ["bereave-funeral"], ["bereave-money"]],
+  ["relief-tw-kamlam", ["bereave-funeral"], ["bereave-money"]],
   ["relief-yanchai", ["bereave-funeral"], ["bereave-money"]],
   ["relief-pokoi", ["bereave-funeral"], ["bereave-money"]],
   ["relief-lst", ["bereave-funeral"], ["bereave-money"]],
