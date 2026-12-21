@@ -16,6 +16,12 @@ export const CATEGORIES = [
   ["youth-drug", "戒毒輔導"],
 ];
 
+// 跨範疇青少年常用服務：維持單一主頁，同步列於青少年福利服務範疇頁
+export const ALSO = [
+  ["fam-fpa-youth", ["youth-centre"], []],
+  ["daily-yes", ["youth-centre"], []],
+];
+
 export const NEEDS = {
   "youth-growth": { label: "成長及情緒困擾", eg: "學業、社交、情緒" },
   "youth-activity": { label: "課餘活動及發展", eg: "興趣小組、社交活動、社區參與" },

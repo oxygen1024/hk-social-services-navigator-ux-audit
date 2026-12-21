@@ -17,6 +17,13 @@ export const CATEGORIES = [
   ["rehab-resid", "住宿照顧"],
 ];
 
+// 跨範疇康復常用支援：維持單一主頁，同步列於康復服務範疇頁
+export const ALSO = [
+  ["daily-rcpd", ["rehab-fin"], []],
+  ["daily-rehabus", ["rehab-entry"], []],
+  ["health-wheelchair", ["rehab-entry"], []],
+];
+
 export const NEEDS = {
   "rehab-child": { label: "幼兒發展需要", eg: "學前兒童有殘疾或懷疑有特殊需要" },
   "rehab-day": { label: "日間訓練及照顧", eg: "離校後日間需要訓練及照顧" },

@@ -44,8 +44,41 @@ const elderly = {
   CATEGORIES: elderlyData.CATEGORIES,
   NEEDS: elderlyData.NEEDS,
   SERVICES: elderlyData.SERVICES,
+  // 跨範疇長者高頻服務：維持單一主頁，同步列於長者服務範疇頁
+  ALSO: [
+    ['health-hcv', ['elderly-health'], []],
+    ['health-ehc', ['elderly-health'], []],
+    ['health-cmc', ['elderly-health'], []],
+    ['health-cdsp', ['elderly-health'], []],
+    ['health-dcsp', ['elderly-health'], []],
+    ['health-eldersuicide', ['elderly-health'], []],
+    ['health-ageathome', ['elderly-health'], []],
+    ['daily-pec', ['elderly-health'], []],
+    ['daily-bmgs', ['elderly-health'], []],
+    ['socsec-gdfj', ['money'], []],
+    ['socsec-pcssa', ['money'], []],
+    ['relief-sage', ['money'], []],
+    ['daily-joyyou', ['money'], []],
+  ],
 };
-const parts = [extend(relief, moreRelief, moreRelief2), bereave, elderly, extend(rehab, moreRehab, moreRehabSensory), extend(youth, moreYouth), extend(socsec, moreSocsec), extend(family, moreFamily), edu, extend(health, moreHealth), housing, work, extend(daily, moreDaily), diverse, extend(legal, moreLegal), extend(support, moreSupport)].filter(p => p.SERVICES.length);
+// 範疇顯示次序（2026-12-21 用家選定）：按用家迫切性及日常高頻需要由前至後排列
+const parts = [
+  extend(relief, moreRelief, moreRelief2),
+  extend(socsec, moreSocsec),
+  extend(health, moreHealth),
+  housing,
+  elderly,
+  extend(family, moreFamily),
+  extend(rehab, moreRehab, moreRehabSensory),
+  extend(youth, moreYouth),
+  edu,
+  work,
+  extend(daily, moreDaily),
+  extend(legal, moreLegal),
+  diverse,
+  bereave,
+  extend(support, moreSupport),
+].filter(p => p.SERVICES.length);
 
 // 服務頁「服務如何提供幫助？」的對象名稱
 const USER_LABEL = {elderly: '對長者', rehab: '對殘疾人士／精神復元人士', youth: '對兒童及青少年', socsec: '對申請人', edu: '對學生', family: '對求助者', housing: '對申請住戶', health: '對病人', work: '對求職者及在職人士', support: '對求助者', relief: '對求助者', bereave: '對家屬', legal: '對當事人', diverse: '對當事人', daily: '對申請人'};

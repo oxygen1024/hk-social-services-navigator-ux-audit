@@ -220,6 +220,13 @@ const shots = process.argv[2];
   await open("field-health.html");
   assert.ok(await p.locator(".field-guide").isVisible(), "範疇主頁要有導覽講解");
   assert.ok(await p.locator('[role=main] a[href="service-carer-line.html"]').count() >= 1, "醫療及健康範疇應列出 182 183");
+  // 首頁「按服務範疇瀏覽」按需要排先後；長者服務跨範疇包含 18 區中醫及長者醫療券
+  await open("index.html");
+  const topFields = await p.locator(".field-grid a strong").evaluateAll(els => els.slice(0, 5).map(e => e.textContent.trim()));
+  assert.deepStrictEqual(topFields, ["緊急現金援助", "社會保障", "醫療及健康", "房屋", "長者服務"], "首頁前五個範疇應按需要排序");
+  await open("field-elderly.html");
+  assert.ok(await p.locator('[role=main] a[href="service-health-cmc.html"]').count() >= 1, "長者服務應列出 18 區政府資助中醫門診");
+  assert.ok(await p.locator('[role=main] a[href="service-health-hcv.html"]').count() >= 1, "長者服務應列出長者醫療券");
   // 非急事：顯示「建議你先做嘅一件事」
   await open("results.html?who=elder&p=care&age=70%2B&yr=7%2B&ben=none");
   assert.ok(await p.locator(".match-first").isVisible(), "建議先做嘅一件事");

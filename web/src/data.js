@@ -39,6 +39,7 @@ const CATEGORIES = [
   ["residential", "院舍照顧"],
   ["carer", "照顧者支援"],
   ["money", "經濟援助"],
+  ["elderly-health", "長者醫療、器材及生活支援"],
 ];
 
 const ROUTES = {
