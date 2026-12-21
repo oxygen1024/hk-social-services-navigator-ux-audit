@@ -96,7 +96,8 @@
   font-weight: 700;
   cursor: pointer;
 }
-body:has(.suggestion-ball) { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+html:has(.suggestion-ball) { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+body:has(.suggestion-ball) { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 .suggestion-dialog {
   margin: auto;
   width: min(28rem, calc(100% - 2rem));
@@ -441,6 +442,10 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 .field-grid a:is(:hover,:focus-visible) strong { text-decoration: underline; text-underline-offset: .2em; }
 .home-guides { display: grid; gap: 2rem; padding-block: 1.75rem; }
 .home-guides > * { min-width: 0; }
+@media (max-width: 40rem) {
+  body[data-page="need"] .question-heading { gap: var(--spacing-1); }
+  body[data-page="need"] .situation-options .astryx-radio-list-item { min-height: 2.75rem; padding: var(--spacing-1) var(--spacing-2); }
+}
 @media (min-width: 52rem) {
   .directory-intro { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3.5rem; }
   .field-grid, .home-guides { grid-template-columns: 1fr 1fr; }
@@ -478,6 +483,10 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 }
 .question-panel :is(.astryx-radio-list-item,.astryx-checkbox-list-item):has(input:checked) { background: color-mix(in srgb, var(--color-accent-muted) 35%, var(--color-background-surface)); }
 .question-panel :is(.astryx-radio-list-item,.astryx-checkbox-list-item):has(input:focus-visible) { outline: medium solid var(--color-accent); outline-offset: -.15rem; }
+@media (max-width: 40rem) {
+  body[data-page="need"] .question-heading { gap: var(--spacing-1); }
+  body[data-page="need"] .situation-options .astryx-radio-list-item { min-height: 2.75rem; padding: var(--spacing-1) var(--spacing-2); }
+}
 @media (min-width: 52rem) {
   .situation-options { max-width: none; }
   .situation-options .astryx-radio-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 2rem; }
@@ -581,6 +590,10 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 .service-row-main:is(:hover,:focus-visible) .service-row-link { text-decoration-thickness: .14em; }
 .service-row-main:focus-visible { outline: medium solid var(--color-accent); outline-offset: .12rem; }
 .catalogue-tools { display: grid; gap: var(--spacing-2); max-width: 46rem; }
+@media (max-width: 40rem) {
+  body[data-page="need"] .question-heading { gap: var(--spacing-1); }
+  body[data-page="need"] .situation-options .astryx-radio-list-item { min-height: 2.75rem; padding: var(--spacing-1) var(--spacing-2); }
+}
 @media (min-width: 52rem) {
   :is(body[data-page="service"],body[data-page="results"]) [role=main] h1 { font-size: var(--text-display-3-size); }
 }

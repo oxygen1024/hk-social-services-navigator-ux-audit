@@ -52,6 +52,7 @@ export default function Need() {
   }, [step]);
   const setStep = (n: number) => { moved.current = true; history.pushState({step: n, fromWizard: true}, ''); setStepState(n); scrollTo(0, 0); };
   const previous = () => {
+    if (unsure) { moved.current = true; setTalk(false); scrollTo(0, 0); return; }
     if (history.state?.fromWizard) { history.back(); return; }
     moved.current = true; const n = Math.max(1, shown - 1);
     history.replaceState({step: n}, '', 'need.html'); setStepState(n); scrollTo(0, 0);

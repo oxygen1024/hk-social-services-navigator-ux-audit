@@ -15,8 +15,8 @@ export const WHO = [
   ['disab', '殘疾或長期病患的家人', ''],
   ['other', '其他人／不肯定', ''],
 ];
-// 未答年齡時，按「邊個需要幫手」推斷大約年齡範圍
-const WHO_AGE = {elder: [60, 200], child: [0, 17]};
+// 未答年齡時，按「邊個需要幫手」推斷大約年齡範圍（小朋友或學生包含大專生，不預設 18 歲以下）
+const WHO_AGE = {elder: [60, 200]};
 
 // 第 2 步：以日常困難作入口；每項對應現有的「需要」(needs)。
 export const PROBLEMS = [
@@ -68,7 +68,7 @@ export function questionsFor(problems) {
 }
 
 // 主要條件全部屬年齡、居港年期、正在領取的津貼或入息資產審查（即問卷問得到）的服務
-const FULLY_ASKED = new Set(['ssa', 'socsec-cssa', 'ste', 'day-respite', 'centres', 'carer-line', 'private-rc']);
+const FULLY_ASKED = new Set(['ssa', 'socsec-cssa']);
 const ageText = (e) => e.ageMin != null && e.ageMax != null ? `${e.ageMin} 至 ${e.ageMax} 歲` : e.ageMin != null ? `${e.ageMin} 歲或以上` : `${e.ageMax} 歲或以下`;
 const benText = (codes) => codes.map(c => BEN_LABEL[c] || c).join('或');
 
@@ -79,26 +79,42 @@ export function assess(s, a) {
   const ok = [], no = [], check = [];
   // 未整理資格資料：列出官方頭 3 項條件，一律「要再確認」
   if (!e) return {tier: 'check', ok, no, check, rules: (s.who || []).slice(0, 3), e};
-  // 年齡
+  const ageBand = AGES.find(([id]) => id === a.age)?.[2] || WHO_AGE[a.who];
+  // 年齡（若由照顧者答「我自己」且揀了「照顧家人好吃力」，長者服務的年齡是指受照顧長者，不可用照顧者自己年齡排除）
   if (e.ageMin != null || e.ageMax != null) {
-    const band = AGES.find(([id]) => id === a.age)?.[2] || WHO_AGE[a.who];
     const lo = e.ageMin ?? 0, hi = e.ageMax ?? 200;
-    if (!band) check.push(`年齡要${ageText(e)}`);
-    else if (band[0] >= lo && band[1] <= hi) ok.push(`年齡符合（${ageText(e)}）`);
-    else if (band[1] < lo || band[0] > hi) no.push(`只限 ${ageText(e)}`);
+    const carerForElder = s.field === 'elderly' && e.ageMin != null && a.who === 'me' && a.problems.includes('carer');
+    if (!ageBand) check.push(`年齡要${ageText(e)}`);
+    else if (carerForElder && ageBand[1] < lo) check.push(`受照顧的長者須 ${ageText(e)}`);
+    else if (ageBand[0] >= lo && ageBand[1] <= hi) ok.push(`年齡符合（${ageText(e)}）`);
+    else if (ageBand[1] < lo || ageBand[0] > hi) no.push(`只限 ${ageText(e)}`);
     else check.push(`年齡要${ageText(e)}`);
   }
-  // 居港年期
+  // 居港年期（例如綜援及傷殘津貼：18 歲以下豁免居港規定）
   if (e.years != null) {
     const band = YEARS.find(([id]) => id === a.years)?.[2];
-    if (!band) check.push(`要在香港住滿 ${e.years} 年`);
-    else if (band[0] >= e.years) ok.push(`在香港住滿 ${e.years} 年`);
-    else if (band[1] < e.years) no.push(`要在香港住滿 ${e.years} 年`);
-    else check.push(`要在香港住滿 ${e.years} 年`);
+    if (e.yearsExemptUnder != null && ageBand && ageBand[1] < e.yearsExemptUnder) {
+      ok.push(`${e.yearsExemptUnder} 歲以下豁免居港 ${e.years} 年規定`);
+    } else if (!band) {
+      check.push(e.yearsExemptUnder != null ? `要在香港住滿 ${e.years} 年（${e.yearsExemptUnder} 歲以下豁免）` : `要在香港住滿 ${e.years} 年`);
+    } else if (band[0] >= e.years) {
+      ok.push(`在香港住滿 ${e.years} 年`);
+    } else if (band[1] < e.years) {
+      if (e.yearsExemptUnder != null && (!ageBand || ageBand[0] < e.yearsExemptUnder)) {
+        check.push(`要在香港住滿 ${e.years} 年（${e.yearsExemptUnder} 歲以下豁免）`);
+      } else {
+        no.push(`要在香港住滿 ${e.years} 年`);
+      }
+    } else {
+      check.push(`要在香港住滿 ${e.years} 年`);
+    }
   }
   // 正在領取的津貼
   const ben = a.ben || [];
   const known = ben.length && !ben.includes('unknown');
+  if (s.id === 'socsec-cssa' && ben.includes('cssa')) {
+    check.push('你已表示正在領取綜援；如需查詢補助金或調整金額，可聯絡負責的社會保障辦事處');
+  }
   if (e.noIf?.length) {
     const hit = e.noIf.filter(c => ben.includes(c));
     if (hit.length) no.push(`正在領取${benText(hit)}的人士不可同時申請`);

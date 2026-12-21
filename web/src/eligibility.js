@@ -403,6 +403,7 @@ export const ELIG = {
  "socsec-cssa": {
   "gets": "按家庭需要每月發放現金，例如 65 歲單身健全長者 $4,345；另有補助金及特別津貼",
   "years": 1,
+  "yearsExemptUnder": 18,
   "means": true,
   "meansNote": "入息須低於認可需要；資產上限：單身健全成人 $37,000，單身長者等 $55,000",
   "okIf": [
@@ -420,6 +421,7 @@ export const ELIG = {
  "socsec-da": {
   "gets": "普通傷殘津貼每月 $2,140；高額傷殘津貼每月 $4,280",
   "years": 7,
+  "yearsExemptUnder": 18,
   "noIf": [
    "cssa"
   ],
@@ -670,11 +672,6 @@ export const ELIG = {
  },
  "carer-allowance": {
   "gets": "護老者每月 $3,000；照顧多於一名長者最多 $6,000",
-  "noIf": [
-   "cssa",
-   "oala",
-   "da"
-  ],
   "means": true,
   "meansNote": "家庭每月入息上限：1 人 $18,750，2 人 $25,125；資產不計算",
   "okIf": [

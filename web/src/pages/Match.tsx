@@ -106,7 +106,7 @@ export default function Match() {
           ? <Text><Link href={`${serviceUrl(first.s.id)}?from=${encodeURIComponent(location.search)}`} hasUnderline>{withAbbr(first.s)}</Link>。{rich(first.s.how)}</Text>
           : <Text>先打電話俾社工講你嘅情況，佢哋會幫你睇邊啲服務啱用，再協助申請：社署熱線 <a href="tel:23432255">2343 2255</a>{a.who === 'elder' || a.problems.includes('carer') ? <>，或照顧者支援專線 <a href="tel:182183">182 183</a>（24 小時）</> : ''}。</Text>}
       </aside>}
-      {(crisis || urgent) && <Banner status="error" title={crisis ? '有即時危險或想傷害自己？' : '今日沒有食物或地方住？'} collapsible={false}>
+      {(crisis || urgent) && <Banner status="error" title={crisis ? '有即時危險或想傷害自己？' : a.problems.includes('disaster') && !a.problems.includes('money') && !a.problems.includes('housing') ? '遇上緊急事故或需要即時協助？' : '今日沒有食物或地方住？'} collapsible={false}>
         <Calls items={crisis
           ? [['報警或召喚救護車', '999', ''], ['「情緒通」精神健康支援（24 小時）', '18111', ''], ['向晴熱線（家庭危機，24 小時）', '18288', ''], ['芷若園（性暴力及家庭暴力，24 小時）', '18281', '']]
           : [['報警或召喚救護車', '999', ''], ['社署熱線：查詢緊急援助及轉介', '23432255', '']]} />

@@ -190,6 +190,17 @@ const shots = process.argv[2];
   for (const n of ["23432255", "182183"]) assert.ok(await p.locator(`[role=main] a[href="tel:${n}"]`).isVisible(), `熱線 ${n}`);
   assert.ok(await p.locator('[role=main] a[href="service-youth-ifs.html"]').count(), "連到綜合家庭服務頁");
   await noOverflow("need.html 唔知點講");
+  // 「唔知點講」按頁頂「返回上一步」要回到第 2 步揀困難，唔會跳返第 1 步
+  await p.getByRole("link", { name: "返回上一步" }).click(); await p.waitForTimeout(200);
+  assert.ok(await p.getByRole("checkbox", { name: /突然沒有錢開飯/ }).isVisible(), "唔知點講按返回上一步應回到揀困難");
+  // 18 歲以下豁免居港年期：未滿 1 年的 6-17 歲小朋友，綜援及傷殘津貼不應被判「可能唔啱你」
+  await open("results.html?who=child&p=money,disab&age=6-17&yr=lt1&ben=none");
+  const childNo = await p.$$eval(".match-tier-no h3", (h) => h.map((x) => x.textContent.trim()));
+  assert.ok(!childNo.some(t => t.includes("綜合社會保障援助") || t.includes("傷殘津貼")), "18 歲以下豁免居港年期，不應排入可能唔啱你");
+  // 照顧者答「我自己」+ 18-59 歲：日間暫託不應因照顧者年齡而被判「可能唔啱你」
+  await open("results.html?who=me&p=carer&age=18-59&yr=7%2B&ben=none");
+  const carerNo = await p.$$eval(".match-tier-no h3", (h) => h.map((x) => x.textContent.trim()));
+  assert.ok(!carerNo.some(t => t.includes("暫託")), "照顧者未滿 60 歲不應排除長者暫託");
   // 非急事：顯示「建議你先做嘅一件事」
   await open("results.html?who=elder&p=care&age=70%2B&yr=7%2B&ben=none");
   assert.ok(await p.locator(".match-first").isVisible(), "建議先做嘅一件事");
