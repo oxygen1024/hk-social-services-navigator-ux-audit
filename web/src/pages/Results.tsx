@@ -7,6 +7,7 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {Page, Calls, Tags, useTerms} from '../ui';
 import {SaveButton} from '../features';
 import {TRIAGE} from '../triage.js';
+import Match from './Match';
 import {CATEGORIES, NEEDS, NEEDS_BY_FIELD, SERVICES, ENTRY, FIELD_BY_ID, TERMS, fieldUrl, serviceUrl, withAbbr} from '../catalog.js';
 
 // 沒有專屬電話的服務，以 182 183 作最後一步（社署頁面：提供資訊、諮詢及轉介）
@@ -18,6 +19,8 @@ const FUND = {both: '資助和自費都想查看', sub: '資助', self: '自費'
 
 export default function Results() {
   const q = new URLSearchParams(location.search);
+  // 新問卷（need.html 方案 D）的結果；舊的 ?field= 連結仍用下面的範疇結果
+  if (q.has('p')) return <Match />;
   // 沒有指定範疇時，由所選需要推斷；兩者皆無則請使用者先選擇
   const needField = Object.keys(NEEDS_BY_FIELD).find(f => q.getAll('need').some(n => NEEDS_BY_FIELD[f][n]));
   const field = FIELD_BY_ID[q.get('field') || ''] ? q.get('field')! : needField;

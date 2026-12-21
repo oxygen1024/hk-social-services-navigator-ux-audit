@@ -48,15 +48,15 @@ const assert = require('node:assert/strict');
     await disclosure.locator('summary').focus();
     await page.keyboard.press('Enter');
     assert.ok(await disclosure.getByRole('heading',{name:'門檻（須核實）'}).isVisible());
-    // Editing via a deep link has no previous question in browser history.
+    // 舊範疇結果的「修改答案」帶去新問卷第 1 步（2026-12-21 起）
     await page.getByRole('link',{name:'修改答案'}).click();
-    await page.getByRole('checkbox',{name:'個人照顧'}).waitFor();
-    assert.ok(await page.getByRole('checkbox',{name:'個人照顧'}).isChecked());
+    await page.getByRole('heading',{level:1,name:'邊個需要幫手？'}).waitFor();
+    // 新問卷由「修改答案」深連結打開第 3 步：返回上一步到第 2 步，選擇保留
+    await open('need.html?who=elder&p=care&age=70%2B');
+    await page.getByRole('radio',{name:'70 歲或以上'}).waitFor();
+    assert.ok(await page.getByRole('radio',{name:'70 歲或以上'}).isChecked());
     await page.getByRole('link',{name:'返回上一步'}).click();
-    assert.ok(await page.getByRole('radio',{name:'長者需要照顧'}).isChecked());
-    await page.getByRole('radio',{name:'住屋',exact:true}).check();
-    await page.getByRole('button',{name:'下一步'}).click();
-    assert.equal(await page.getByRole('checkbox',{checked:true}).count(),0);
+    assert.ok(await page.getByRole('checkbox',{name:/需要人照顧日常起居/}).isChecked());
 
     await open('field-elderly.html');
     const mediaLink = page.getByRole('link',{name:'觀看範疇介紹短片'});

@@ -10,6 +10,7 @@ import {Table} from '@astryxdesign/core/Table';
 import {canonicalId, contentLink, serviceUrl} from '../paths.js';
 import {serviceChecked} from '../reviews.js';
 import {Page, Calls, DataTable, useTerms, termsIn, VideoCard, contactLink, isWebContact} from '../ui';
+import {ELIG} from '../eligibility.js';
 import {ServiceDiagram} from '../diagrams';
 import {CIVIL} from '../civil.js';
 import {VOICES, VOICE_DO} from '../voices.js';
@@ -125,6 +126,8 @@ export default function Service() {
   // 「其他名稱」只列標題以外的名稱（例如傷殘津貼的兩類津貼已在標題內）
   const otherNames = (s.alias || []).filter((a: string) => !s.name.includes(a));
   const contacts: string[][] = serviceContacts(s);
+  // 「一眼睇晒」：可以得到甚麼、適合／不適合（eligibility.js，第一期 62 項）
+  const elig: any = (ELIG as Record<string, any>)[s.id];
   const hasCost = !!(s.cost || s.costTable || s.chart);
   const costTitle = s.costTitle || (s.cat === 'money' ? '津貼金額' : '收費');
   // 欄數多的表格在半欄內過窄：有這類表格的段落改為橫跨兩欄
@@ -204,6 +207,14 @@ export default function Service() {
       <section className="service-glance" aria-label="重點">
         <section className="glance-main">
           <Text type="large">{rich(s.what)}</Text>
+          {elig && <section className="glance-summary" aria-label="一眼睇晒">
+            <dl>
+              <div><dt>可以得到</dt><dd>{rich(elig.gets)}</dd></div>
+              {elig.okIf?.length > 0 && <div><dt>適合你，如果</dt><dd><ul>{elig.okIf.map((t: string) => <li key={t}>{t}</li>)}</ul></dd></div>}
+              {elig.notFor?.length > 0 && <div><dt>不適合或須留意</dt><dd><ul>{elig.notFor.map((t: string) => <li key={t}>{t}</li>)}</ul></dd></div>}
+              {elig.means === true && elig.meansNote && <div><dt>入息及資產</dt><dd>{elig.meansNote}</dd></div>}
+            </dl>
+          </section>}
           <dl className={'glance-facts' + (s.speed ? ' glance-facts-four' : '')}>
             <div><dt>{s.aid ? '援助形式' : '費用'}</dt><dd>{s.aid || s.fund}</dd>
               {costBrief ? <dd className="glance-note">{rich(costBrief)}</dd> : hasCost && <dd className="glance-note">{jump('cost', '查看金額')}</dd>}</div>

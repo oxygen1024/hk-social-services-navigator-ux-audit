@@ -595,3 +595,30 @@ body[data-page="list"] [role="main"] { min-height: 100svh; }
 
 /* 搜尋格清除掣：放大可按範圍至 44px（原本 20px 太細） */
 .astryx-input-clear-button { min-width: 2.75rem; min-height: 2.75rem; }
+
+/* 新問卷結果（方案 D）：可以得到、符合／不符合／仲要確認 */
+.match-tier { display: grid; gap: var(--spacing-3); padding-block-start: var(--spacing-4); border-top: thin solid var(--color-border-emphasized); }
+.match-tier-no .result-entry { opacity: 1; }
+.match-gets { margin: 0; font-size: var(--font-size-lg); line-height: 1.5; }
+.match-gets span { display: inline-block; margin-inline-end: .5rem; padding: .05rem .5rem; border-radius: .35rem; background: var(--color-accent-muted); color: var(--color-text-accent); font-size: .875rem; font-weight: 700; vertical-align: .1em; }
+.match-reasons { margin: 0; padding: 0; list-style: none; display: grid; gap: .3rem; }
+.match-reasons li { position: relative; padding-inline-start: 1.75rem; line-height: 1.55; }
+.match-reasons li::before { position: absolute; inset-inline-start: 0; top: 0; width: 1.35rem; text-align: center; font-weight: 700; }
+.match-ok li::before { content: "✓"; color: var(--color-success); }
+.match-no li::before { content: "✗"; color: var(--color-text-error); }
+.match-check li::before { content: "?"; color: var(--color-text-secondary); }
+.match-check li { color: var(--color-text-secondary); }
+@media print { .match-actions, .care-header, .site-footer { display: none !important; } .match-entry { break-inside: avoid; } }
+
+/* 服務頁「一眼睇晒」 */
+.glance-summary dl { margin: 0; display: grid; gap: .6rem; padding: var(--spacing-3); border-radius: .5rem; background: var(--color-background-muted, light-dark(#f3f5f7, #22262b)); }
+.glance-summary dl > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .75rem; align-items: start; }
+.glance-summary dt { font-weight: 700; color: var(--color-text-secondary); }
+.glance-summary dd { margin: 0; }
+.glance-summary ul { margin: 0; padding-inline-start: 1.1rem; list-style: disc; }
+@media (max-width: 30rem) { .glance-summary dl > div { grid-template-columns: minmax(0, 1fr); gap: .1rem; } }
+.match-rules ul { margin: .2rem 0 0; padding-inline-start: 1.2rem; list-style: disc; }
+.match-rules { color: var(--color-text-secondary); }
+.match-first { display: grid; gap: .35rem; padding: var(--spacing-3) var(--spacing-4); border-inline-start: .3rem solid var(--color-accent); background: var(--color-accent-muted); border-radius: 0 .5rem .5rem 0; }
+.match-first strong { font-size: var(--font-size-lg); }
+.match-first a { color: var(--color-text-accent); text-decoration: underline; }

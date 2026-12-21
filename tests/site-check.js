@@ -130,110 +130,78 @@ const shots = process.argv[2];
   await open("service.html?id=nope");
   assert.ok(await p.getByText("找不到這項服務").first().isVisible());
 
-  // 問答 → 結果 → 服務頁 → 返回結果 → 修改答案
+  // 新問卷（方案 D，2026-12-21）：邊個 → 困難（可多選）→ 相關問題（可略過）→ 三級結果
   await open("need.html");
-  await p.getByRole("button", { name: "下一步" }).click();
-  assert.ok(await p.getByText("請先選擇一項").first().isVisible(), "未選情況要提示");
-  await p.getByRole("radio", { name: "長者需要照顧" }).check();
-  await p.getByRole("button", { name: "下一步" }).click();
-  // 一頁一題：第 2 步才出現需要清單；瀏覽器「返回」回到第 1 步並保留選擇
-  assert.strictEqual(await p.getByRole("radio", { name: "長者需要照顧" }).count(), 0, "第 2 步不再顯示第 1 題");
+  await p.getByRole("button", { name: "下一步：揀困難" }).click();
+  assert.ok(await p.getByText("請先選擇一項").first().isVisible(), "未選對象要提示");
+  await p.getByRole("radio", { name: /屋企長者/ }).check();
+  await p.getByRole("button", { name: "下一步：揀困難" }).click();
+  assert.strictEqual(await p.getByRole("radio", { name: /屋企長者/ }).count(), 0, "第 2 步不再顯示第 1 題");
   await p.goBack(); await p.waitForTimeout(200);
-  assert.ok(await p.getByRole("radio", { name: "長者需要照顧" }).isChecked(), "返回第 1 步要保留選擇");
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.getByRole("checkbox", { name: "個人照顧" }).check();
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.getByRole("radio", { name: "自費", exact: true }).check();
-  await p.getByRole("button", { name: "查看結果" }).click();
-  await p.waitForSelector("[role=main] h2");
-  const titles = await h2s();
-  assert.ok(titles.includes("家居支援服務（HSS）") && titles.includes("體弱長者家居照顧服務（HCS for Frail Elderly Persons）"), titles.join());
-  assert.ok(titles.includes("長者地區中心／長者鄰舍中心（DECC／NEC）"), "必定有長者中心社工");
-  assert.ok(await p.getByText("暫未收錄自費上門照顧").isVisible());
-  assert.ok((await p.textContent("[role=main]")).includes("為何可能合適：你選了「個人照顧」"), "結果卡顯示為何可能合適");
-  assert.ok(await p.locator("details.more-results").count(), "最相關 3 項以外的服務摺埋");
-  await noOverflow("results.html");
-  if (shots) await p.screenshot({ path: `${shots}/320-results.png`, fullPage: true });
-  await p.getByRole("link", { name: "了解這項服務" }).first().click();
+  assert.ok(await p.getByRole("radio", { name: /屋企長者/ }).isChecked(), "返回第 1 步要保留選擇");
+  await p.getByRole("button", { name: "下一步：揀困難" }).click();
+  await p.getByRole("button", { name: "下一步", exact: true }).click();
+  assert.ok(await p.getByText("請最少揀一項").first().isVisible(), "未揀困難要提示");
+  await p.getByRole("checkbox", { name: /突然沒有錢開飯/ }).check();
+  await p.getByRole("checkbox", { name: /需要人照顧日常起居/ }).check();
+  await p.getByRole("button", { name: "下一步：補充資料" }).click();
+  await p.waitForSelector("text=第 3 步，共 3 步");
+  assert.ok(await p.getByText("點解問：").first().isVisible(), "每題講明點解問");
+  await p.getByRole("radio", { name: "70 歲或以上" }).check();
+  await p.getByRole("radio", { name: "7 年或以上" }).check();
+  await p.getByRole("checkbox", { name: "全部都冇" }).check();
+  await p.getByRole("checkbox", { name: "綜援" }).check();
+  assert.ok(!(await p.getByRole("checkbox", { name: "全部都冇" }).isChecked()), "「全部都冇」與其他津貼互斥");
+  await p.getByRole("checkbox", { name: "全部都冇" }).check();
+  await p.getByRole("button", { name: "睇結果" }).click();
+  await p.waitForSelector(".match-tier-ok");
+  const url = new URL(p.url());
+  assert.deepStrictEqual([url.searchParams.get("who"), url.searchParams.get("p"), url.searchParams.get("age"), url.searchParams.get("yr"), url.searchParams.get("ben")], ["elder", "money,care", "70+", "7+", "none"]);
+  const ok = await p.$$eval(".match-tier-ok h3", (h) => h.map((x) => x.textContent.trim()));
+  assert.ok(ok.includes("高齡津貼／長者生活津貼（OAA／OALA）"), ok.join());
+  assert.ok(!ok.includes("資助安老宿位"), "要統一評估的服務不可放入「符合基本條件」");
+  const no = await p.$$eval(".match-tier-no h3", (h) => h.map((x) => x.textContent.trim()));
+  assert.ok(no.includes("自力更生支援計劃（SFS）"), "只限綜援人士的計劃列入「可能唔啱你」");
+  assert.ok((await p.textContent(".match-tier-no")).includes("只限正在領取綜援的人士"), "列明唔啱嘅原因");
+  assert.strictEqual(await p.locator(".match-first").count(), 0, "揀咗急事：急事熱線就係第一步，不另外建議");
+  assert.ok(await p.locator('[role=main] a[href="tel:999"]').first().isVisible(), "急事熱線");
+  assert.ok(await p.locator('[role=main] a[href="tel:23432255"]').first().isVisible(), "社署熱線");
+  for (const t of ["可以得到", "主要條件", "最終由負責部門或社工決定"]) assert.ok((await p.textContent("[role=main]")).includes(t), t);
+  await noOverflow("results.html 新問卷");
+  if (shots) await p.screenshot({ path: `${shots}/320-match.png`, fullPage: true });
+  // 結果 → 服務頁（有「一眼睇晒」）→ 修改答案保留選擇
+  await p.locator(".match-tier-ok h3 a").first().click();
   await p.waitForSelector("[role=main] h1");
-  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "家居支援服務");
-  await p.getByRole("link", { name: "返回你的搜尋結果" }).first().click();
-  await p.waitForSelector("[role=main] h2");
-  assert.deepStrictEqual(await h2s(), titles, "返回結果要同之前一樣");
+  assert.ok(await p.locator(".glance-summary").isVisible(), "服務頁有「一眼睇晒」");
+  await p.goBack(); await p.waitForSelector(".match-tier-ok");
   await p.getByRole("link", { name: "修改答案" }).click();
-  await p.waitForSelector("[role=main] h1");
-  assert.ok(await p.getByRole("checkbox", { name: "個人照顧" }).isChecked(), "修改答案要保留選擇");
-
-  // 其他範疇：揀康復服務只顯示康復服務，並有真人聯絡途徑
+  await p.waitForSelector("text=第 3 步，共 3 步");
+  assert.ok(await p.getByRole("radio", { name: "70 歲或以上" }).isChecked(), "修改答案要保留選擇");
+  await p.getByRole("link", { name: "返回上一步" }).click(); await p.waitForTimeout(200);
+  assert.ok(await p.getByRole("checkbox", { name: /需要人照顧日常起居/ }).isChecked(), "返回第 2 步保留困難");
+  // 唔知點講：介紹社工及熱線，不再追問
   await open("need.html");
-  await p.getByRole("radio", { name: "殘疾或精神健康" }).check();
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.getByRole("checkbox", { name: "不清楚" }).check();
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.getByRole("button", { name: "查看結果" }).click();
-  await p.waitForSelector("[role=main] h2");
-  const rehab = await h2s();
-  assert.ok(rehab.includes("康復服務中央轉介系統（CRSRehab）") && !rehab.includes("家居支援服務（HSS）"), rehab.join());
-  // 冇自費服務的範疇：第 2 步直接查看結果，不問資助或自費
-  await open("need.html");
-  await p.getByRole("radio", { name: "讀書及學費" }).check();
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.getByRole("checkbox", { name: /中小學書簿/ }).check();
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.getByRole("radio", { name: "小學或中學" }).check();
-  await p.getByRole("button", { name: "查看結果" }).click();
-  await p.waitForSelector("[role=main] h2");
-  assert.ok((await h2s()).includes("學校書簿津貼、學生車船津貼及上網費津貼（TA／STS／SIA）"), "教育範疇結果");
-  assert.ok(!new URL(p.url()).searchParams.get("fund"), "冇自費服務的範疇不帶 fund");
-  assert.strictEqual(new URL(p.url()).searchParams.get("t"), "school", "分流題答案帶到結果頁");
-  // 不清楚選哪一項：第 2 步介紹毋須轉介的社工及熱線，不再追問需要；返回第 1 步保留選擇
-  await open("need.html");
-  await p.getByRole("radio", { name: "不清楚，想先找人商量" }).check();
-  await p.getByRole("button", { name: "下一步" }).click();
+  await p.getByRole("radio", { name: "我自己" }).check();
+  await p.getByRole("button", { name: "下一步：揀困難" }).click();
+  await p.getByRole("checkbox", { name: /唔知點講/ }).check();
+  assert.strictEqual(await p.getByRole("checkbox", { checked: true }).count(), 1, "「唔知點講」與其他困難互斥");
+  await p.getByRole("button", { name: "下一步", exact: true }).click();
   await p.waitForSelector("#start-calls");
-  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "可以先找社工商量");
-  assert.deepStrictEqual(await h2s(), ["綜合家庭服務中心", "長者地區中心／長者鄰舍中心", "想先打電話查詢？"], "不清楚：綜合家庭服務中心、長者中心及熱線");
-  assert.strictEqual(await p.getByRole("checkbox").count(), 0, "不清楚時不追問需要");
   for (const n of ["23432255", "182183"]) assert.ok(await p.locator(`[role=main] a[href="tel:${n}"]`).isVisible(), `熱線 ${n}`);
   assert.ok(await p.locator('[role=main] a[href="service-youth-ifs.html"]').count(), "連到綜合家庭服務頁");
-  await noOverflow("need.html 不清楚");
-  await p.goBack(); await p.waitForTimeout(200);
-  assert.ok(await p.getByRole("radio", { name: "不清楚，想先找人商量" }).isChecked(), "返回第 1 步保留「不清楚」");
-  // 按瀏覽器「下一頁」回到之前範疇的第 3 步：所選範疇沒有第 3 步，停在第 2 步；返回上一步回到第 1 步
+  await noOverflow("need.html 唔知點講");
+  // 非急事：顯示「建議你先做嘅一件事」
+  await open("results.html?who=elder&p=care&age=70%2B&yr=7%2B&ben=none");
+  assert.ok(await p.locator(".match-first").isVisible(), "建議先做嘅一件事");
+  // 冇相關問題的困難：第 2 步直接睇結果；情緒困擾顯示 24 小時熱線
   await open("need.html");
-  await p.getByRole("radio", { name: "長者需要照顧" }).check();
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.waitForSelector("text=第 3 步，共 3 步");
-  await p.goBack(); await p.goBack(); await p.waitForTimeout(200);
-  await p.getByRole("radio", { name: "不清楚，想先找人商量" }).check();
-  await p.goForward(); await p.goForward(); await p.waitForTimeout(200);
-  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "可以先找社工商量", "下一頁不會顯示不存在的第 3 步");
-  assert.match(await p.textContent(".step-position"), /第 2 步，共 2 步/);
-  await p.getByRole("link", { name: "返回上一步" }).click(); await p.waitForTimeout(200);
-  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "你想搵邊方面嘅支援？", "返回上一步回到第 1 步");
-  // 由「修改答案」打開第 2 步：返回上一步到第 1 步；改選步驟較少的範疇後按「下一頁」，不會離開問卷或停在沒有的第 3 步
-  await open("results.html?field=elderly&need=personal");
-  await p.getByRole("link", { name: "修改答案" }).click();
-  await p.waitForSelector("text=第 2 步，共 3 步");
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.waitForSelector("text=第 3 步，共 3 步");
-  await p.goBack(); await p.waitForTimeout(200);
-  await p.getByRole("link", { name: "返回上一步" }).click(); await p.waitForTimeout(200);
-  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "你想搵邊方面嘅支援？", "修改答案後返回上一步到第 1 步");
-  await p.getByRole("radio", { name: "住屋" }).check();
-  await p.goForward(); await p.waitForTimeout(300);
-  assert.match(new URL(p.url()).pathname, /need\.html$/, "按下一頁不會離開問卷");
-  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "你想搵邊方面嘅支援？", "不會停在沒有的第 3 步");
-  // 重新載入後按「返回」：未選範疇時顯示第 1 步，不顯示空白的第 2 步
-  await open("need.html");
-  await p.getByRole("radio", { name: "長者需要照顧" }).check();
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.getByRole("button", { name: "下一步" }).click();
-  await p.waitForSelector("text=第 3 步，共 3 步");
-  await p.reload(); await p.goBack(); await p.waitForTimeout(200);
-  assert.strictEqual((await p.textContent("[role=main] h1")).trim(), "你想搵邊方面嘅支援？", "未選範疇時顯示第 1 步");
-  assert.ok(!(await p.textContent("[role=main]")).includes("你選擇了：。"), "不顯示空白的第 2 步");
+  await p.getByRole("radio", { name: "我自己" }).check();
+  await p.getByRole("button", { name: "下一步：揀困難" }).click();
+  await p.getByRole("checkbox", { name: /情緒/ }).check();
+  const btn = p.getByRole("button", { name: "睇結果" });
+  if (await btn.count()) await btn.click(); else { await p.getByRole("button", { name: "下一步：補充資料" }).click(); await p.getByRole("button", { name: "睇結果" }).click(); }
+  await p.waitForSelector(".match-tier");
+  assert.ok(await p.locator('[role=main] a[href="tel:18111"]').first().isVisible(), "情緒困擾要即時顯示 18111");
   // 分流題：未滿 65 歲，高齡津貼放入摺埋部分並註明原因
   await open("results.html?field=socsec&need=socsec-living&t=no");
   assert.ok(await p.locator('details.more-results h2', { hasText: "高齡津貼／長者生活津貼" }).count(), "未滿 65 歲時高齡津貼摺埋");
