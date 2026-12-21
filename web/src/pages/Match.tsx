@@ -6,7 +6,7 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Page, Calls, useTerms} from '../ui';
 import {SaveButton} from '../features';
 import {serviceUrl, serviceContacts, withAbbr, TERMS} from '../catalog.js';
-import {WHO, PROBLEMS, AGES, YEARS, BENEFITS, CRISIS_PROBLEMS, URGENT_PROBLEMS, match, readAnswers, startFor} from '../finder.js';
+import {WHO, PROBLEMS, AGES, YEARS, BENEFITS, URGENCY, CARE_TARGETS, CRISIS_PROBLEMS, URGENT_PROBLEMS, match, readAnswers, startFor} from '../finder.js';
 
 // 新問卷結果（方案 D）：三級——符合基本條件／要再確認／多數不適合；每項寫明可以得到甚麼、原因、下一步。
 const SHOW = 5;
@@ -35,6 +35,8 @@ export default function Match() {
   const answered = [
     label(WHO, a.who),
     a.problems.map(p => label(PROBLEMS, p)).filter(Boolean).join('、'),
+    a.ct && `照顧對象：${label(CARE_TARGETS, a.ct)}`,
+    a.urg && label(URGENCY, a.urg),
     a.age && label(AGES, a.age),
     a.years && `住港 ${label(YEARS, a.years)}`,
     a.ben.length && (a.ben.includes('none') ? '沒有領取津貼' : a.ben.includes('unknown') ? '' : '正在領取' + a.ben.map(b => label(BENEFITS, b)).join('、')),
@@ -100,6 +102,9 @@ export default function Match() {
         <Text role="status">找到 {total} 項相關服務：{tiers.ok.length} 項符合基本條件、{tiers.check.length} 項要再確認、{tiers.no.length} 項可能唔啱你。結果只供參考，是否合資格最終由負責部門或社工決定。</Text>
       </VStack>
       {comfort && <Text>{comfort}</Text>}
+      {a.urg === 'now' && !crisis && !urgent && <Banner status="warning" title="急需幫手？已為你將可直接聯絡及免長輪候的服務排最前" collapsible={false}>
+        <Calls items={[...(a.who === 'elder' || a.problems.includes('carer') ? [['照顧者支援專線（24 小時社工接聽）', '182183', '']] : []), ['社署熱線：查詢緊急援助及轉介', '23432255', '']]} />
+      </Banner>}
       {first && <aside className="match-first" aria-labelledby="match-first-title">
         <strong id="match-first-title">建議你先做嘅一件事</strong>
         {first.kind === 'service'

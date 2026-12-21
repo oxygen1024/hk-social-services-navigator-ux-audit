@@ -197,10 +197,29 @@ const shots = process.argv[2];
   await open("results.html?who=child&p=money,disab&age=6-17&yr=lt1&ben=none");
   const childNo = await p.$$eval(".match-tier-no h3", (h) => h.map((x) => x.textContent.trim()));
   assert.ok(!childNo.some(t => t.includes("綜合社會保障援助") || t.includes("傷殘津貼")), "18 歲以下豁免居港年期，不應排入可能唔啱你");
-  // 照顧者答「我自己」+ 18-59 歲：日間暫託不應因照顧者年齡而被判「可能唔啱你」
+  // 照顧者答「我自己」+ 18-59 歲：日間暫託不應因照顧者年齡而被判「可能唔啱你」，且跨範疇涵蓋醫療及健康照顧者資源中心
   await open("results.html?who=me&p=carer&age=18-59&yr=7%2B&ben=none");
   const carerNo = await p.$$eval(".match-tier-no h3", (h) => h.map((x) => x.textContent.trim()));
   assert.ok(!carerNo.some(t => t.includes("暫託")), "照顧者未滿 60 歲不應排除長者暫託");
+  const carerCheck = await p.$$eval(".match-tier-check h3", (h) => h.map((x) => x.textContent.trim()));
+  assert.ok(carerCheck.some(t => t.includes("精神復元人士照顧者資源中心")), "照顧者結果應涵蓋醫療及健康照顧者支援");
+  // 方案甲：揀「屋企長者」時第 2 步先顯示長者常見情況，其餘收於展開列；第 3 步唔會問「未夠 6 歲」
+  await open("need.html");
+  await p.getByRole("radio", { name: /屋企長者/ }).check();
+  await p.getByRole("button", { name: "下一步：揀困難" }).click();
+  assert.ok(await p.locator(".more-problems > summary").isVisible(), "屋企長者第 2 步有其他情況展開列");
+  await p.getByRole("checkbox", { name: /照顧長者好吃力/ }).check();
+  await p.getByRole("button", { name: "下一步：補充資料" }).click();
+  assert.strictEqual(await p.getByRole("radio", { name: "未夠 6 歲" }).count(), 0, "屋企長者不應問未夠 6 歲");
+  // 首頁短片移到上半部（位於範疇目錄之前）
+  await open("index.html");
+  const homeVid = await p.locator(".home-video-strip").boundingBox();
+  const homeDir = await p.locator(".home-directory").boundingBox();
+  assert.ok(homeVid && homeDir && homeVid.y < homeDir.y, "首頁短片應位於服務範疇目錄之上");
+  // 醫療及健康範疇頁包含導覽講解及 182 183 照顧者支援專線
+  await open("field-health.html");
+  assert.ok(await p.locator(".field-guide").isVisible(), "範疇主頁要有導覽講解");
+  assert.ok(await p.locator('[role=main] a[href="service-carer-line.html"]').count() >= 1, "醫療及健康範疇應列出 182 183");
   // 非急事：顯示「建議你先做嘅一件事」
   await open("results.html?who=elder&p=care&age=70%2B&yr=7%2B&ben=none");
   assert.ok(await p.locator(".match-first").isVisible(), "建議先做嘅一件事");

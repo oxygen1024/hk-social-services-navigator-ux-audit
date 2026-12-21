@@ -11,6 +11,7 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Page, Calls, Tags, VideoCard} from '../ui';
 import {SaveButton, useDistrict, DistrictSelector, UnitList, KindSelector} from '../features';
 import {CATEGORIES, SERVICES, FIELDS, ROUTES, fieldUrl, serviceUrl} from '../catalog.js';
+import {FIELD_GUIDES} from '../field-guides.js';
 import {VIDEOS, liveVideo} from '../videos.js';
 import {terms, score, coreTerms} from '../search.js';
 
@@ -67,13 +68,15 @@ export default function Services() {
   const filtered = q || fund !== 'all' || route;
 
   const fieldVideo = field && liveVideo((VIDEOS as Record<string, string>)[field.id]);
+  const guide: any = field && (FIELD_GUIDES as Record<string, any>)[field.id];
+  const fieldCatEntries = field ? CATEGORIES.filter(([, , fid]: string[]) => fid === field.id) : [];
   const centreFinder = (
     <VStack gap={3}>
         {!centresOnly && <Heading level={2}>尋找就近服務中心</Heading>}
         <Text>綜合家庭服務中心為區內任何有需要的個人及家庭提供服務；亦可選擇長者、青少年、殘疾人士或精神健康的地區中心。</Text>
         <KindSelector value={kind} onChange={setKind} />
         <DistrictSelector value={district} onChange={setDistrict} />
-        <UnitList district={district} kinds={kind === 'all' ? undefined : [kind]} />
+        <UnitList district={district} onClearDistrict={() => setDistrict(null)} kinds={kind === 'all' ? undefined : [kind]} />
       </VStack>
   );
   if (centresOnly) return (
@@ -107,19 +110,44 @@ export default function Services() {
   );
   return (
     <Page current="services.html" title={title}>
-      <VStack gap={2}>
-        <Heading level={1}>{title}</Heading>
-        {field ? <>
-          <Text>{field.intro}</Text>
-          <HStack gap={4} wrap="wrap">
-            <Link href="services.html" hasUnderline>查看其他服務範疇</Link>
-            {fieldVideo && <Link href="#field-video" hasUnderline>觀看範疇介紹短片</Link>}
-          </HStack>
-        </> : <Text>按服務範疇及類別列出社署及其他政府部門的服務。按服務名稱即可查看門檻、申請步驟、收費及聯絡方法。</Text>}
-        {!field && !q && <nav aria-label="服務範疇"><ul className="field-links">
-          {FIELDS.map(f => <li key={f.id}><a href={fieldUrl(f.id)}>{f.label}</a></li>)}
-        </ul></nav>}
-      </VStack>
+      {field ? (
+        <section className={'field-hero' + (fieldVideo ? ' field-hero-video' : '')} aria-label={field.label + '簡介'}>
+          <VStack gap={2} className="field-hero-head">
+            <Heading level={1}>{title}</Heading>
+            <Text>{field.intro}</Text>
+          </VStack>
+          {fieldVideo && <section id="field-video" className="field-video-slot" aria-label={field.label + '短片'}>
+            <VideoCard id={fieldVideo} heading={`短片：認識${field.label}`} title={`${field.label}介紹短片`} compact note="快速了解呢個範疇幫到啲乜" />
+          </section>}
+          <VStack gap={3} className="field-hero-guide">
+            {guide && <section className="field-guide" aria-label="呢個範疇適合邊個">
+              <dl>
+                <div><dt>提供俾邊個</dt><dd>{guide.who}</dd></div>
+                <div><dt>啱邊啲情況用</dt><dd><ul>{guide.fits.map((t: string) => <li key={t}>{t}</li>)}</ul></dd></div>
+                {fieldCatEntries.length > 0 && <div>
+                  <dt>入面分邊幾類</dt>
+                  <dd><nav aria-label="本範疇分類" className="field-cat-jumps">
+                    {fieldCatEntries.map(([id, catLabel]: string[]) => <a key={id} href={`#cat-${id}`}>{catLabel}</a>)}
+                  </nav></dd>
+                </div>}
+                <div><dt>唔知點開始？</dt><dd>{guide.start} 亦可以用<Link href="need.html" hasUnderline>按需要找服務</Link>逐步配對。</dd></div>
+              </dl>
+            </section>}
+            <HStack gap={4} wrap="wrap">
+              <Link href="services.html" hasUnderline>查看其他服務範疇</Link>
+              <Link href="need.html" hasUnderline>按需要找服務</Link>
+            </HStack>
+          </VStack>
+        </section>
+      ) : (
+        <VStack gap={2}>
+          <Heading level={1}>{title}</Heading>
+          <Text>按服務範疇及類別列出社署及其他政府部門的服務。按服務名稱即可查看門檻、申請步驟、收費及聯絡方法。</Text>
+          {!q && <nav aria-label="服務範疇"><ul className="field-links">
+            {FIELDS.map(f => <li key={f.id}><a href={fieldUrl(f.id)}>{f.label}</a></li>)}
+          </ul></nav>}
+        </VStack>
+      )}
       {!field && !params.get('q') && <details className="field-filters directory-centres">
         <summary>想按地區找服務中心？</summary>{centreFinder}
       </details>}
@@ -171,9 +199,6 @@ export default function Services() {
         );
       })}
 
-      {field && fieldVideo && <section id="field-video" aria-label={field.label + '短片'}>
-        <VideoCard id={fieldVideo} heading={`短片：認識${field.label}`} title={`${field.label}介紹短片`} />
-      </section>}
       {(!field || field.id === 'elderly') && <Banner status="warning" title="懷疑長者受虐" description="可聯絡長者地區中心或綜合家庭服務中心，或致電以下熱線：" collapsible={false}>
         <VStack gap={1}>
           <Calls items={[['社署 (SWD) 熱線', '23432255', ''], ['向晴熱線', '18288', ''], ['芷若園危機熱線', '18281', '']]} />

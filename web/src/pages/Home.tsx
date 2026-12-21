@@ -52,7 +52,7 @@ export default function Home() {
           <Text>唔使識服務名。揀你或屋企人嘅情況，就可以搵香港社福服務、比較收費，睇下可以聯絡邊個。</Text>
           <nav className="start-actions" aria-label="開始尋找服務">
             <Button label="按需要找服務" variant="primary" size="lg" href="need.html" endContent={<ArrowRightIcon aria-hidden="true" />} />
-            <a href="centres.html"><MapPinIcon aria-hidden="true" />按地區找中心</a>
+            <Button label="按地區找中心" variant="secondary" size="lg" href="centres.html" icon={<MapPinIcon aria-hidden="true" />} />
           </nav>
         </VStack>
         <form role="search" aria-labelledby="home-search-label" action="services.html" className="home-search">
@@ -64,6 +64,10 @@ export default function Home() {
           </nav>
         </form>
       </section>
+
+      {VIDEOS.home && <section className="home-video-strip" aria-label="認識社福懶人包短片">
+        <VideoCard id={VIDEOS.home} heading="跟住短片用網站" title="社福懶人包介紹短片" compact note="1 分鐘認識社福懶人包：點樣搵服務、比較收費同搵社工。" />
+      </section>}
 
       {urgent.length > 0 && <details className="urgent-entry" open={urgentOpen}>
         <summary><Heading level={2} id="urgent-entry-title">而家急需現金、食物或地方住？</Heading></summary>
@@ -98,10 +102,6 @@ export default function Home() {
           <WhereToStart />
           <Link href="centres.html" hasUnderline>按地區尋找綜合家庭服務中心及其他服務中心</Link>
           <Text type="supporting" color="secondary">照顧者支援專線供護老者、殘疾人士及精神復元人士的照顧者使用。</Text>
-        </VStack>
-        <VStack gap={3}>
-          <Heading level={2}>跟住短片用網站</Heading>
-          <VideoCard id={VIDEOS.home} heading="認識社福懶人包" title="社福懶人包介紹短片" />
         </VStack>
       </section>
 

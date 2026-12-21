@@ -41,7 +41,7 @@ function NearbyUnits({kinds}: {kinds: string[]}) {
     <VStack gap={2}>
       <Heading level={2}>尋找就近中心</Heading>
       <DistrictSelector value={district} onChange={setDistrict} />
-      <UnitList district={district} kinds={kinds} />
+      <UnitList district={district} onClearDistrict={() => setDistrict(null)} kinds={kinds} />
     </VStack>
   );
 }
@@ -204,7 +204,7 @@ export default function Service() {
         </VStack>
       </header>
 
-      <section className="service-glance" aria-label="重點">
+      <section className={'service-glance' + (s.youtube ? ' service-glance-has-video' : '')} aria-label="重點">
         <section className="glance-main">
           <Text type="large">{rich(s.what)}</Text>
           {elig && <section className="glance-summary" aria-label="一眼睇晒">
@@ -232,7 +232,7 @@ export default function Service() {
           <HStack gap={2} wrap="wrap"><SaveButton id={s.id} name={s.name} /><Button label="資料有誤回報" variant="ghost" onClick={report} /></HStack>
         </section>
         <section className="glance-side">
-          {s.youtube ? <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} /> : next}
+          {s.youtube ? <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} compact /> : next}
         </section>
       </section>
 

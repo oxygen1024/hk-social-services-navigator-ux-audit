@@ -15,6 +15,11 @@ export const CATEGORIES = [
   ["health-primary", "基層健康及牙科"],
 ];
 
+// 182 183 照顧者支援專線官方對象包括護老者、殘疾人士及精神復元人士照顧者，同步列於「醫療及健康」範疇
+export const ALSO = [
+  ["carer-line", ["health-mental"], ["health-mental"]],
+];
+
 export const NEEDS = {
   "health-fee": { label: "負擔不起公立醫院收費", eg: "長期病患、低收入，覆診及藥費開支大" },
   "health-drug": { label: "需要昂貴藥物", eg: "醫生建議使用自費藥物或新科技" },

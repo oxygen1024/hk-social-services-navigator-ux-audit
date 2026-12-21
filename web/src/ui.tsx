@@ -231,26 +231,39 @@ export function Page({current, title, children}: {current: string; title?: strin
 }
 
 // YouTube 短片：未按播放前只顯示縮圖（一張圖片，來自 i.ytimg.com），不載入 YouTube 播放器，
-// 因此不會執行 YouTube 的程式或設 cookie；按播放後才載入私隱加強模式（youtube-nocookie.com）播放器。直屏 9:16。
-export function VideoCard({id, heading, title}: {id?: string; heading: string; title: string}) {
+// 因此不會執行 YouTube 的程式或設 cookie；按播放後才載入私隱加強模式（youtube-nocookie.com）播放器。
+// compact=true 時在手機未播放前顯示橫向精簡播放卡，令短片穩放上半頁而不擠走首屏重要內容；按下即展開完整比例播放器。
+export function VideoCard({id, heading, title, compact, note}: {id?: string; heading: string; title: string; compact?: boolean; note?: string}) {
   const [playing, setPlaying] = useState(false);
   if (!id) return null;
   // 直版影片為原來的三分之二（播放器 237×421）；橫版影片再縮細三分之一（電腦 736×414 → 491×276），手機全闊
   const wide = LANDSCAPE.has(id);
   const box = {width: '100%', aspectRatio: wide ? '16 / 9' : '9 / 16', border: 0};
+  const cls = ['video-card', wide ? 'video-card-wide' : 'video-card-portrait', compact && !playing ? 'video-card-compact' : ''].filter(Boolean).join(' ');
   return (
-    <Card padding={3} maxWidth={wide ? 515 : 261}>
-      <VStack gap={2}>
-        <Text weight="bold">{heading}</Text>
-        {playing
-          ? <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`} title={title}
+    <div className={cls} style={playing || !compact ? {maxWidth: wide ? 515 : 261} : undefined}>
+      <Card padding={3}>
+        {playing ? (
+          <VStack gap={2}>
+            <Text weight="bold">{heading}</Text>
+            <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`} title={title}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
               style={box} />
-          : <button type="button" className="video-poster" style={box} onClick={() => setPlaying(true)} aria-label={`播放：${title}`}>
+          </VStack>
+        ) : (
+          <div className="video-card-inner">
+            <div className="video-card-meta">
+              <Text weight="bold">{heading}</Text>
+              {note && <Text type="supporting" color="secondary" className="video-card-note">{note}</Text>}
+              {compact && <Text type="supporting" color="secondary" className="video-tap-hint">按此播放短片</Text>}
+            </div>
+            <button type="button" className="video-poster" style={compact ? undefined : box} onClick={() => setPlaying(true)} aria-label={`播放：${title}`}>
               <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" />
               <span className="video-play" aria-hidden="true" />
-            </button>}
-      </VStack>
-    </Card>
+            </button>
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }

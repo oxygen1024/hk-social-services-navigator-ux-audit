@@ -67,7 +67,7 @@ const allServices = parts.flatMap(p => p.SERVICES.map(s => ({...s, field: p.FIEL
 } : s);
 const carerSupport = allServices.find(s => s.id === 'rehab-carer-hotline');
 export const SERVICES = allServices.filter(s => s !== carerSupport).map(s => s.id === 'carer-line' ? {
-  ...s, extraCats: [carerSupport.cat], needs: [...s.needs, ...carerSupport.needs],
+  ...s, extraCats: [...new Set([...(s.extraCats || []), carerSupport.cat])], needs: [...new Set([...s.needs, ...carerSupport.needs])],
   who: carerSupport.who, fund: carerSupport.fund, cost: carerSupport.cost, helps: carerSupport.helps,
   source2: [carerSupport.source, '社署：照顧者支援專線'], contacts: carerSupport.contacts, note: carerSupport.note, links: [...s.links, ...carerSupport.links],
   forWhom: [...s.forWhom, ...carerSupport.forWhom], checked: carerSupport.checked,

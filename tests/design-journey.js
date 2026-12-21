@@ -59,9 +59,11 @@ const assert = require('node:assert/strict');
     assert.ok(await page.getByRole('checkbox',{name:/需要人照顧日常起居/}).isChecked());
 
     await open('field-elderly.html');
-    const mediaLink = page.getByRole('link',{name:'觀看範疇介紹短片'});
-    await mediaLink.click();
-    assert.equal(new URL(page.url()).hash,'#field-video');
+    // 範疇主頁有導覽講解，而且短片移到上半部（位於首個服務類別標題之上）
+    assert.ok(await page.locator('.field-guide').isVisible(), 'field orientation guide visible');
+    const videoBox = await page.locator('#field-video').boundingBox();
+    const firstCatBox = await page.locator('[role=main] h2').first().boundingBox();
+    assert.ok(videoBox && firstCatBox && videoBox.y < firstCatBox.y, 'field video sits above service list');
     // 短片按播放才載入 YouTube 播放器（2026-12-21）：先見縮圖按鈕，按下後出現 iframe
     assert.equal(await page.locator('#field-video iframe').count(), 0);
     await page.locator('#field-video .video-poster').click();

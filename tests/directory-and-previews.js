@@ -63,12 +63,14 @@ const assert = require('node:assert/strict');
         assert.deepEqual(hrefs,units.map(u=>u.tel).sort(),list.kind + district);
       }
     }
-    await choose('中心類型','所有類型'); await choose('地區（18 區）','沙田區');
-    await page.getByLabel('沙田區內地點').selectOption('mos');
+    await choose('中心類型','所有類型'); await choose('地區（18 區）','中西區');
     const cards = page.locator('.centre-results > li');
     assert.ok(await cards.count() > 0);
+    // 即使先前揀了中西區，按「用我的位置按距離排列」（測試座標位於馬鞍山／沙田）亦應自動跳出中西區，排最前為真實最近中心
     await page.getByRole('button',{name:'用我的位置按距離排列'}).click();
     await page.getByText('已按直線距離排列。',{exact:false}).waitFor();
+    const firstNear = await cards.first().innerText();
+    assert.ok(firstNear.includes('沙田區') && !firstNear.includes('中西區'), 'location search should override old district filter: ' + firstNear);
     const distances = await cards.locator('header strong').allTextContents();
     assert.equal(distances.length,await cards.count());
     const km = distances.map(d=>Number(d.match(/[\d.]+/)[0]));
