@@ -76,7 +76,7 @@ export const SERVICES = [
     en: "District Support Centre for Persons with Disabilities (DSC)",
     fund: "資助", route: "direct",
     needs: ["rehab-unsure", "rehab-living", "rehab-carer"],
-    what: "為居住在社區的殘疾人士、其家人和照顧者提供一站式服務和支援，協助殘疾人士融入社區。",
+    what: "在社區生活的殘疾人士、家人及照顧者，可直接到中心參加生活技能訓練、康樂及社交活動，並得到輔導、照顧者支援及轉介服務。",
     rule: "服務對象包括：",
     who: [
       "**在社區中生活的殘疾人士**，包括智障人士、肢體傷殘人士、自閉症患者、聽覺受損人士和視覺受損人士",
@@ -124,7 +124,7 @@ export const SERVICES = [
     en: "Integrated Community Centre for Mental Wellness (ICCMW)",
     fund: "資助（部分活動收費）", route: "direct",
     needs: ["rehab-unsure", "rehab-mental", "rehab-carer"],
-    what: "為精神復元人士、有精神健康需要的人士、中學生及其家人、照顧者和區內居民，提供由預防以至危機管理的一站式、地區為本社區精神健康支援服務。",
+    what: "15 歲或以上的精神復元人士或懷疑有精神健康問題的人士、有精神健康需要的中學生，以及他們的家人和照顧者，可自行到區內中心求助。中心提供輔導、外展探訪、日間訓練及社交活動，有需要時轉介醫院管理局精神科。",
     rule: "服務對象包括：",
     who: [
       "**15 歲或以上**的精神復元人士／懷疑有精神健康問題的人士",
@@ -358,7 +358,7 @@ export const SERVICES = [
     alias: ["庇護工場", "Sheltered Workshop"],
     fund: "資助", route: "referral",
     needs: ["rehab-work"],
-    what: "透過階梯式的多元化職業康復訓練、全面評估及持續支援，發展殘疾人士的社交技巧和就業能力，為輔助就業或公開就業作準備。所有庇護工場已於 **2025 年 10 月 1 日**升格為綜合職業康復服務中心。",
+    what: "15 歲或以上的殘疾人士，可經社工轉介到中心接受職業評估及培訓，學習生活、社交及工作技能，並得到見習、求職及就業後跟進。所有庇護工場已於 **2025 年 10 月 1 日**升格為綜合職業康復服務中心。",
     rule: "須符合以下條件：",
     who: [
       "**年齡 15 歲或以上**",

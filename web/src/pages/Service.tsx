@@ -54,6 +54,15 @@ const reveal = (id: string) => {
   const fold = document.getElementById(id)?.closest('details');
   if (fold) fold.open = true;
 };
+function MoreRules({label, children}: {label: string; children: any}) {
+  const [open] = useState(() => window.matchMedia(WIDE).matches);
+  return (
+    <details className="service-fold rules-more" open={open}>
+      <summary>顯示{label}</summary>
+      <VStack gap={3} className="service-fold-body">{children}</VStack>
+    </details>
+  );
+}
 function Fold({title, id, anchor, primary, children}: {title: string; id?: string; anchor?: string; primary?: boolean; children: any}) {
   const [open] = useState(() => !!primary && window.matchMedia(WIDE).matches);
   return (
@@ -73,7 +82,7 @@ export default function Service() {
       reveal(id);
       document.getElementById(id)?.scrollIntoView();
     };
-    const openAll = () => document.querySelectorAll<HTMLDetailsElement>('details.service-fold').forEach(d => { d.open = true; });
+    const openAll = () => document.querySelectorAll<HTMLDetailsElement>('details.service-fold, details.rules-more').forEach(d => { d.open = true; });
     fromHash();
     window.addEventListener('hashchange', fromHash);
     window.addEventListener('beforeprint', openAll);
@@ -138,18 +147,26 @@ export default function Service() {
     </section>
   );
 
+  // 門檻（2026-12-21 用家批准，參考 GOV.UK：大部分人都需要的資料不可收起）：
+  // 人人都要符合的條件（who）一律顯示；只關乎部分人的限額表及「須留意」收在「顯示……」內（手機預設收起，電腦預設展開）
+  const whoList: string[] = s.whoBoth || s.who;
+  const hasTables = !!(s.eligibilityTable || s.eligibilityMore);
+  const moreRules = <>
+    {s.eligibilityTable && <DataTable rows={s.eligibilityTable} rich={rich} />}
+    {s.eligibilityMore && <><Text>{rich(s.eligibilityMore.lead)}</Text>{s.eligibilityMore.tables.map((rows: string[][]) => <DataTable key={rows[0][0]} rows={rows} rich={rich} />)}{s.eligibilityMore.notes && bullets(s.eligibilityMore.notes)}</>}
+    {s.free?.length > 0 && <><Heading level={3}>須留意</Heading>{bullets(s.free)}</>}
+  </>;
+  const hasMoreRules = hasTables || s.free?.length > 0;
+  const moreLabel = [hasTables && '限額表', s.free?.length > 0 && ` ${s.free.length} 項須留意事項`].filter(Boolean).join('及');
+
   const eligibility = (
     <section className={'service-eligibility' + (wideEligibility ? ' service-span' : '')} aria-labelledby="eligibility">
       <Heading level={2} id="eligibility">門檻：誰可以使用？</Heading>
       <VStack gap={3}>
         <Text>{rich(s.rule)}</Text>
         {s.compareTable && <><DataTable rows={s.compareTable} rich={rich} /><Text>兩種津貼均須符合：</Text></>}
-        <List listStyle="disc">
-          {(s.whoBoth || s.who).map((w: string) => <ListItem key={w} label={<Text>{rich(w)}</Text>} />)}
-        </List>
-        {s.eligibilityTable && <DataTable rows={s.eligibilityTable} rich={rich} />}
-        {s.eligibilityMore && <><Text>{rich(s.eligibilityMore.lead)}</Text>{s.eligibilityMore.tables.map((rows: string[][]) => <DataTable key={rows[0][0]} rows={rows} rich={rich} />)}{s.eligibilityMore.notes && bullets(s.eligibilityMore.notes)}</>}
-        {s.free?.length > 0 && <><Heading level={3}>須留意</Heading>{bullets(s.free)}</>}
+        {bullets(whoList)}
+        {hasMoreRules && <MoreRules label={moreLabel}>{moreRules}</MoreRules>}
         <Text type="supporting" color="secondary">以上是{s.org || '社署'}網頁列明的條件，最終由負責部門、社工或服務單位核實。</Text>
       </VStack>
     </section>

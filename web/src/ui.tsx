@@ -19,12 +19,16 @@ const GROUPS = [
   {label: '地區中心', links: [['centres.html','按地區找中心']]},
 ];
 
-// 每頁首次出現的名詞於中文後加上英文；**文字** 為重點（粗體加底線）
+// 每頁首次出現的名詞於中文後加上英文；**文字** 為重點，以粗體顯示。
+// 2026-12-21 用家批准（參考 GOV.UK 只在關鍵處用粗體）：重點太多等於沒有重點，
+// 只有含數字、金額、百分比、中文數目字或「免費／全免」的重點才顯示粗體，其餘照常顯示；資料內的 ** 標記保留不刪。
+const KEY_SHOWN = /[0-9０-９$＄%％一二兩三四五六七八九十百千萬半]|免費|全免/;
 export function useTerms(initial: string[] = []) {
   const seen = new Set<string>(initial);
   const map = Object.fromEntries(TERMS);
-  const re = new RegExp(TERMS.map(([zh]: string[]) => zh).join('|'), 'g');
-  // 英文放在重點底線之外
+  // 名稱可能含括號等符號（例如「保護兒童支援服務 (ChildPRO)」），要先轉義才可放入正則表達式
+  const re = new RegExp(TERMS.map(([zh]: string[]) => zh.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+  // 英文放在重點粗體之外
   function annotate(text: string, key: string, isKey: boolean): ReactNode[] {
     const out: ReactNode[] = [];
     const push = (t: string, k: string) => t && out.push(isKey ? <Text key={k} weight="bold" className="key">{t}</Text> : t);
@@ -42,7 +46,7 @@ export function useTerms(initial: string[] = []) {
     return out;
   }
   return function rich(text = ''): ReactNode {
-    return text.split(/\*\*(.+?)\*\*/g).flatMap((part, i) => annotate(part, `p${i}`, i % 2 === 1));
+    return text.split(/\*\*(.+?)\*\*/g).flatMap((part, i) => annotate(part, `p${i}`, i % 2 === 1 && KEY_SHOWN.test(part)));
   };
 }
 // 名稱內已有的名詞視作已出現
@@ -226,18 +230,26 @@ export function Page({current, title, children}: {current: string; title?: strin
   );
 }
 
-// YouTube 短片（私隱加強模式：未按播放前不設追蹤 cookie）。直屏 9:16。
+// YouTube 短片：未按播放前只顯示縮圖（一張圖片，來自 i.ytimg.com），不載入 YouTube 播放器，
+// 因此不會執行 YouTube 的程式或設 cookie；按播放後才載入私隱加強模式（youtube-nocookie.com）播放器。直屏 9:16。
 export function VideoCard({id, heading, title}: {id?: string; heading: string; title: string}) {
+  const [playing, setPlaying] = useState(false);
   if (!id) return null;
   // 直版影片為原來的三分之二（播放器 237×421）；橫版影片再縮細三分之一（電腦 736×414 → 491×276），手機全闊
   const wide = LANDSCAPE.has(id);
+  const box = {width: '100%', aspectRatio: wide ? '16 / 9' : '9 / 16', border: 0};
   return (
     <Card padding={3} maxWidth={wide ? 515 : 261}>
       <VStack gap={2}>
         <Text weight="bold">{heading}</Text>
-        <iframe src={`https://www.youtube-nocookie.com/embed/${id}`} title={title} loading="lazy"
-          allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-          style={{width: '100%', aspectRatio: wide ? '16 / 9' : '9 / 16', border: 0}} />
+        {playing
+          ? <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`} title={title}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
+              style={box} />
+          : <button type="button" className="video-poster" style={box} onClick={() => setPlaying(true)} aria-label={`播放：${title}`}>
+              <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" />
+              <span className="video-play" aria-hidden="true" />
+            </button>}
       </VStack>
     </Card>
   );

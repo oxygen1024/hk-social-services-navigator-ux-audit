@@ -62,6 +62,9 @@ const assert = require('node:assert/strict');
     const mediaLink = page.getByRole('link',{name:'觀看範疇介紹短片'});
     await mediaLink.click();
     assert.equal(new URL(page.url()).hash,'#field-video');
+    // 短片按播放才載入 YouTube 播放器（2026-12-21）：先見縮圖按鈕，按下後出現 iframe
+    assert.equal(await page.locator('#field-video iframe').count(), 0);
+    await page.locator('#field-video .video-poster').click();
     assert.ok(await page.locator('#field-video iframe').count());
     await open('service-ccsv.html');
     // 重點區「下一步」的頁內連結：按下後展開並捲動到相應段落

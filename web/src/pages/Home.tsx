@@ -68,7 +68,7 @@ export default function Home() {
       {urgent.length > 0 && <details className="urgent-entry" open={urgentOpen}>
         <summary><Heading level={2} id="urgent-entry-title">而家急需現金、食物或地方住？</Heading></summary>
         <nav aria-labelledby="urgent-entry-title" className="urgent-body">
-          <Text>呢度嘅援助唔使排長龍。揀你遇到嘅情況：</Text>
+          <Text>揀你遇到嘅情況：</Text>
           <ul className="urgent-grid">
             {urgent.map(([id]: string[]) => <li key={id}><a href={`${fieldUrl('relief')}#cat-${id}`}>
               <strong>{URGENT[id][0]}</strong><p>{URGENT[id][1]}</p>
