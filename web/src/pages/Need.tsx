@@ -20,9 +20,9 @@ const DONT_KNOW = 'unknown';
 
 const STEP2_TITLE: Record<string, string> = {
   me: '你遇到甚麼困難？',
-  elder: '屋企長者（或你照顧長者時）遇到甚麼困難？',
+  elder: '長者或照顧者遇到咩困難？',
   child: '小朋友或學生遇到甚麼困難？',
-  disab: '家人（或照顧過程中）遇到甚麼困難？',
+  disab: '家人或照顧者遇到咩困難？',
   other: '遇到甚麼困難？',
 };
 
@@ -63,8 +63,8 @@ export default function Need() {
   }, []);
   useEffect(() => {
     heading.current?.setAttribute('tabindex', '-1');
-    if (moved.current) heading.current?.focus();
-  }, [step]);
+    if (moved.current) heading.current?.focus({preventScroll: true});
+  }, [step, unsure]);
   const setStep = (n: number) => { moved.current = true; history.pushState({step: n, fromWizard: true}, ''); setStepState(n); scrollTo(0, 0); };
   const previous = () => {
     if (unsure) { moved.current = true; setTalk(false); scrollTo(0, 0); return; }
@@ -73,15 +73,18 @@ export default function Need() {
     history.replaceState({step: n}, '', 'need.html'); setStepState(n); scrollTo(0, 0);
   };
 
-  const results = () => {
+  const clearExtras = () => {
+    setAge(''); setYears(''); setBen([]); setUrg(''); setCt('');
+  };
+  const results = (skip = false) => {
     const a = {
       who,
       problems,
-      age: age === DONT_KNOW ? '' : age,
-      years: years === DONT_KNOW ? '' : years,
-      ben,
-      urg,
-      ct: ct === DONT_KNOW ? '' : ct,
+      age: skip || !asks.age || age === DONT_KNOW ? '' : age,
+      years: skip || !asks.years || years === DONT_KNOW ? '' : years,
+      ben: skip || !asks.ben ? [] : ben,
+      urg: skip || !asks.urgency ? '' : urg,
+      ct: skip || !asks.careTarget || ct === DONT_KNOW ? '' : ct,
     };
     location.href = `results.html?${answersQuery(a)}`;
   };
@@ -89,7 +92,7 @@ export default function Need() {
   const next2 = () => {
     if (!problems.length) { setMissing('problems'); return; }
     setMissing('');
-    if (problems.includes(UNSURE)) { setTalk(true); scrollTo(0, 0); return; }
+    if (problems.includes(UNSURE)) { moved.current = true; setTalk(true); scrollTo(0, 0); return; }
     hasQuestions ? setStep(3) : results();
   };
   // 「沒有」與「不知道」與其他選項互斥
@@ -102,10 +105,20 @@ export default function Need() {
   const pickGroup = (groupIds: string[], nextInGroup: string[]) => {
     const added = nextInGroup.find(x => !problems.includes(x));
     setTalk(false);
+    setStepState(2);
     setMissing('');
-    if (added === UNSURE) { setProblems([UNSURE]); return; }
+    if (added === UNSURE) { clearExtras(); setProblems([UNSURE]); return; }
     const outside = problems.filter(x => x !== UNSURE && !groupIds.includes(x));
-    setProblems([...outside, ...nextInGroup.filter(x => x !== UNSURE)]);
+    const selected = [...outside, ...nextInGroup.filter(x => x !== UNSURE)];
+    // 「只照顧家人」問的是家人年齡，其他問題可能問本人，兩者不可混用。
+    if (who === 'me' && onlyCarer !== (selected.length === 1 && selected[0] === 'carer')) setAge('');
+    const relevant = questionsFor(selected, who);
+    if (!relevant.age) setAge('');
+    if (!relevant.years) setYears('');
+    if (!relevant.ben) setBen([]);
+    if (!relevant.urgency) setUrg('');
+    if (!relevant.careTarget) setCt('');
+    setProblems(selected);
   };
 
   const ageLabel = (who === 'me' && onlyCarer) ? '受照顧的家人幾多歲？'
@@ -116,20 +129,19 @@ export default function Need() {
 
   const primaryIds = [...primary.map(([id]) => id), UNSURE];
   const moreIds = more.map(([id]) => id);
-  const titles = ['邊個需要幫手？', unsure ? '可以先搵社工傾下' : (STEP2_TITLE[who] || '遇到甚麼困難？'), '最後幾條問題'];
-  const stepName = ['選擇對象', unsure ? '先找人商量' : '選擇困難', '補充資料'];
+  const titles = ['邊個需要幫手？', unsure ? '可以先搵社工傾下' : (STEP2_TITLE[who] || '遇到甚麼困難？'), '想補充多啲資料嗎？'];
   return (
     <Page current="need.html" title={titles[shown - 1]}>
       <header className="question-heading">
         {shown === 1 ? <Link href="index.html" hasUnderline>返回首頁</Link> : <Link href="need.html" hasUnderline onClick={e => { e.preventDefault(); previous(); }}>返回上一步</Link>}
+        <p className="step-position">按需要找服務<b>{shown === 3 ? '第 3 步，共 3 步' : unsure ? '搵人商量' : `第 ${shown} 步`}</b></p>
         <Heading level={1} ref={heading}>{titles[shown - 1]}</Heading>
-        <p className="step-position">{`第 ${shown} 步，共 ${total} 步`}<b>{stepName[shown - 1]}</b></p>
       </header>
 
       {shown === 1 && <VStack gap={4}>
-        <Text>答幾條簡單問題，就可以睇到邊啲服務可能啱用、可以得到乜嘢，同埋點解。求助係好平常嘅事，唔使覺得唔好意思。唔使填姓名、身份證或電話，答案唔會儲存；亦可以請屋企人幫手一齊答。</Text>
+        <Text>揀一個最接近嘅答案。唔使填姓名、電話或身份證號碼。</Text>
         <section className="question-panel situation-options">
-          <RadioList label="選擇一項" value={who || 'none'} isRequired onChange={v => { if (v !== 'none') { setWho(v); setMissing(''); } }}
+          <RadioList label="選擇一項" value={who || 'none'} isRequired onChange={v => { if (v !== 'none') { if (who !== v) { setProblems([]); clearExtras(); setTalk(false); } setWho(v); setMissing(''); } }}
             status={missing === 'who' ? {type: 'error', message: '請先選擇一項'} : undefined}>
             {WHO.map(([id, label, eg]) => <RadioListItem key={id} value={id} label={label} description={eg || undefined} />)}
           </RadioList>
@@ -139,8 +151,8 @@ export default function Need() {
       </VStack>}
 
       {shown === 2 && !unsure && <VStack gap={4}>
-        <Text>已按你剛才揀嘅對象排好最常見情況，可以揀多過一項。唔知點揀，可以揀「唔知點講」。</Text>
-        <section className="question-panel"><CheckboxList label="遇到的困難" value={problems.filter(x => primaryIds.includes(x))} onChange={v => pickGroup(primaryIds, v)} hasDividers
+        <Text>可以揀多項。唔肯定嘅話，可以先搵社工傾。</Text>
+        <section className="question-panel"><CheckboxList label="揀出遇到嘅困難" value={problems.filter(x => primaryIds.includes(x))} onChange={v => pickGroup(primaryIds, v)} hasDividers
           status={missing === 'problems' ? {type: 'error', message: '請最少揀一項'} : undefined}>
           {primary.map(([id, label, eg]) => <CheckboxListItem key={id} value={id} label={label} description={eg} />)}
           <CheckboxListItem value={UNSURE} label="唔知點講，想先搵人傾" description="由社工了解情況，再介紹合適服務" />
@@ -173,8 +185,9 @@ export default function Need() {
       </VStack>}
 
       {shown === 3 && <VStack gap={5}>
-        <Text>答案只用嚟幫你篩出最啱用嘅服務，唔會問身份證號碼，亦唔會儲存。唔肯定就揀「不知道」或直接略過，一樣會有結果。</Text>
-        {asks.careTarget && <section className="question-panel"><RadioList label="你主要照顧緊邊類屋企人？" value={ct || 'none'} onChange={v => v !== 'none' && setCt(v)}>
+        <Text>補充資料可以幫你篩選服務。唔肯定可以唔答。</Text>
+        <Link href="#" hasUnderline onClick={e => { e.preventDefault(); results(true); }}>略過，直接睇結果</Link>
+        {asks.careTarget && <section className="question-panel"><RadioList label="你主要照顧緊邊類屋企人？" value={ct || 'none'} onChange={v => { if (v !== 'none') { setCt(v); if (onlyCarer) setAge(''); } }}>
           {CARE_TARGETS.map(([id, label]) => <RadioListItem key={id} value={id} label={label} />)}
         </RadioList><Text type="supporting" color="secondary">點解問：護老者、殘疾人士同精神復元人士嘅照顧者支援分屬不同計劃，揀咗可以幫你優先排最啱嘅服務。</Text></section>}
         {asks.urgency && <section className="question-panel"><RadioList label="呢件事而家有幾急？" value={urg || 'none'} onChange={v => v !== 'none' && setUrg(v)}>
@@ -193,8 +206,7 @@ export default function Need() {
           <CheckboxListItem value="none" label="全部都冇" />
           <CheckboxListItem value={DONT_KNOW} label="不知道" />
         </CheckboxList><Text type="supporting" color="secondary">點解問：有啲津貼不可以同時領取，例如領綜援就不可以同時領長者生活津貼。</Text></section>}
-        <HStack gap={2} className="hero-action"><Button label="睇結果" variant="primary" size="lg" onClick={results} /></HStack>
-        <Link href="#" hasUnderline onClick={e => { e.preventDefault(); results(); }}>略過，直接睇結果</Link>
+        <HStack gap={2} className="hero-action"><Button label="睇結果" variant="primary" size="lg" onClick={() => results()} /></HStack>
       </VStack>}
     </Page>
   );

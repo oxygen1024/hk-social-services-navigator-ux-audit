@@ -9,11 +9,11 @@ import {serviceUrl, serviceContacts, withAbbr, TERMS} from '../catalog.js';
 import {WHO, PROBLEMS, AGES, YEARS, BENEFITS, URGENCY, CARE_TARGETS, CRISIS_PROBLEMS, URGENT_PROBLEMS, match, readAnswers, startFor} from '../finder.js';
 
 // 新問卷結果（方案 D）：三級——符合基本條件／要再確認／多數不適合；每項寫明可以得到甚麼、原因、下一步。
-const SHOW = 5;
+const SHOW = 3;
 const TIER: Record<string, [string, string]> = {
-  ok: ['符合基本條件', '按你的答案，你符合以下服務已知的基本條件。部分仍要通過入息及資產審查，最終由負責部門決定。'],
-  check: ['要再確認', '以下服務可能適合你，但要再確認一啲條件（下面有寫明）。唔使逐項打去問：可以先打俾最上面嗰項，或者搵社工一次過幫你睇。'],
-  no: ['可能唔啱你', '按你的答案，以下服務可能唔啱你，原因寫在每項下面。唔啱唔代表冇幫手：上面嘅服務或者社工都可以幫你；如果答錯咗，可以修改答案。'],
+  ok: ['符合基本條件', '部分服務仍須審查入息及資產。'],
+  check: ['要再確認', '睇吓仲有邊啲條件要確認，唔肯定可以問社工。'],
+  no: ['可能唔啱你', '展開睇原因。如果揀錯咗，可以修改答案。'],
 };
 const label = (list: string[][], id: string) => list.find(([v]) => v === id)?.[1];
 
@@ -31,7 +31,7 @@ export default function Match() {
     : a.problems.includes('emotion') ? '你願意搵幫手已經好重要。唔使一個人頂。' : '';
   // 建議先做的一件事：有「符合基本條件」就先介紹第一項，否則先找社工
   // 已揀急事（冇錢開飯、冇地方住、災難）時，急事熱線就係第一步，唔再另外建議
-  const first: any = urgent || crisis ? null : tiers.ok[0] ? {kind: 'service', s: tiers.ok[0].s} : total ? {kind: 'call'} : null;
+  const first: any = urgent || crisis || a.urg === 'now' ? null : tiers.ok[0] ? {kind: 'service', s: tiers.ok[0].s} : total ? {kind: 'call'} : null;
   const answered = [
     label(WHO, a.who),
     a.problems.map(p => label(PROBLEMS, p)).filter(Boolean).join('、'),
@@ -99,17 +99,17 @@ export default function Match() {
       <VStack gap={2}>
         <Heading level={1}>可能適合你的服務</Heading>
         {answered && <Text><Text weight="bold">你的答案：</Text>{answered}</Text>}
-        <Text role="status">找到 {total} 項相關服務：{tiers.ok.length} 項符合基本條件、{tiers.check.length} 項要再確認、{tiers.no.length} 項可能唔啱你。結果只供參考，是否合資格最終由負責部門或社工決定。</Text>
+        <Text role="status">{total > 0 && `找到 ${total} 項相關服務。`}是否合資格，最終由負責部門或社工決定。</Text>
       </VStack>
       {comfort && <Text>{comfort}</Text>}
       {a.urg === 'now' && !crisis && !urgent && <Banner status="warning" title="急需幫手？已為你將可直接聯絡及免長輪候的服務排最前" collapsible={false}>
         <Calls items={[...(a.who === 'elder' || a.problems.includes('carer') ? [['照顧者支援專線（24 小時社工接聽）', '182183', '']] : []), ['社署熱線：查詢緊急援助及轉介', '23432255', '']]} />
       </Banner>}
       {first && <aside className="match-first" aria-labelledby="match-first-title">
-        <strong id="match-first-title">建議你先做嘅一件事</strong>
+        <strong id="match-first-title">建議第一步</strong>
         {first.kind === 'service'
           ? <Text><Link href={`${serviceUrl(first.s.id)}?from=${encodeURIComponent(location.search)}`} hasUnderline>{withAbbr(first.s)}</Link>。{rich(first.s.how)}</Text>
-          : <Text>先打電話俾社工講你嘅情況，佢哋會幫你睇邊啲服務啱用，再協助申請：社署熱線 <a href="tel:23432255">2343 2255</a>{a.who === 'elder' || a.problems.includes('carer') ? <>，或照顧者支援專線 <a href="tel:182183">182 183</a>（24 小時）</> : ''}。</Text>}
+          : <Text>可以先打社署熱線 <a href="tel:23432255">2343 2255</a>{a.who === 'elder' || a.problems.includes('carer') ? <>，或照顧者支援專線 <a href="tel:182183">182 183</a>（24 小時）</> : ''}，請社工幫你確認資格。</Text>}
       </aside>}
       {(crisis || urgent) && <Banner status="error" title={crisis ? '有即時危險或想傷害自己？' : a.problems.includes('disaster') && !a.problems.includes('money') && !a.problems.includes('housing') ? '遇上緊急事故或需要即時協助？' : '今日沒有食物或地方住？'} collapsible={false}>
         <Calls items={crisis
@@ -117,6 +117,11 @@ export default function Match() {
           : [['報警或召喚救護車', '999', ''], ['社署熱線：查詢緊急援助及轉介', '23432255', '']]} />
       </Banner>}
       {total === 0 && <Text>未找到相關服務。可以<Link href={back} hasUnderline>修改答案</Link>，或者致電以下熱線由社工了解。</Text>}
+      {[tiers.ok, tiers.check, tiers.no].filter(list => list.length).length > 1 &&
+        <nav className="match-jumps" aria-label="跳到配對結果">
+          {(['ok', 'check', 'no'] as const).map(key => tiers[key].length > 0 &&
+            <a href={`#tier-${key}`} key={key}>{TIER[key][0]}（{tiers[key].length}）</a>)}
+        </nav>}
       {section('ok')}
       {section('check')}
       {section('no')}

@@ -14,7 +14,7 @@ import {ListCount, SuggestionButton} from './features';
 import {AskAI} from './AskAI';
 
 const GROUPS = [
-  {label: '搜尋及配對', links: [['need.html','按需要尋找'], ['services.html','所有服務']]},
+  {label: '搜尋及配對', links: [['need.html','按需要找服務'], ['services.html','所有服務']]},
   {label: '服務範疇', links: FIELDS.map(field => [fieldUrl(field.id), field.label])},
   {label: '地區中心', links: [['centres.html','按地區找中心']]},
 ];
@@ -233,22 +233,42 @@ export function Page({current, title, children}: {current: string; title?: strin
 // YouTube 短片：未按播放前只顯示縮圖（一張圖片，來自 i.ytimg.com），不載入 YouTube 播放器，
 // 因此不會執行 YouTube 的程式或設 cookie；按播放後才載入私隱加強模式（youtube-nocookie.com）播放器。
 // compact=true 時在手機未播放前顯示橫向精簡播放卡，令短片穩放上半頁而不擠走首屏重要內容；按下即展開完整比例播放器。
-export function VideoCard({id, heading, title, compact, note}: {id?: string; heading: string; title: string; compact?: boolean; note?: string}) {
+export function VideoCard({id, heading, title, compact, note, featured}: {id?: string; heading: string; title: string; compact?: boolean; featured?: boolean; note?: string}) {
   const [playing, setPlaying] = useState(false);
   if (!id) return null;
-  // 直版影片為原來的三分之二（播放器 237×421）；橫版影片再縮細三分之一（電腦 736×414 → 491×276），手機全闊
   const wide = LANDSCAPE.has(id);
   const box = {width: '100%', aspectRatio: wide ? '16 / 9' : '9 / 16', border: 0};
   const cls = ['video-card', wide ? 'video-card-wide' : 'video-card-portrait', compact && !playing ? 'video-card-compact' : ''].filter(Boolean).join(' ');
+  const media = playing ? (
+    <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`} title={title}
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
+      style={box} />
+  ) : (
+    <button type="button" className="video-poster" style={compact ? undefined : box} onClick={event => {
+        if (featured) event.currentTarget.scrollIntoView({block: 'center', behavior: 'instant'});
+        setPlaying(true);
+      }} aria-label={`播放：${featured ? heading + '，' : ''}${title}`}>
+      <img src={`https://i.ytimg.com/vi/${id}/${featured ? 'maxresdefault' : 'hqdefault'}.jpg`}
+        onError={event => { const img = event.currentTarget; if (img.src.endsWith('/maxresdefault.jpg')) img.src = img.src.replace('maxresdefault', 'hqdefault'); }} alt="" loading={featured ? "eager" : "lazy"} decoding="async" />
+      <i className="video-play" aria-hidden="true" />
+    </button>
+  );
+  if (featured) return (
+    <figure className={`home-film ${cls}`}>
+      {media}
+      <figcaption>
+        <strong>{heading}</strong>
+        {playing ? <a href={`https://youtube.com/shorts/${id}`} target="_blank" rel="noopener noreferrer">在 YouTube 觀看（另開分頁）</a> : title}
+      </figcaption>
+    </figure>
+  );
   return (
     <div className={cls} style={playing || !compact ? {maxWidth: wide ? 515 : 261} : undefined}>
       <Card padding={3}>
         {playing ? (
           <VStack gap={2}>
             <Text weight="bold">{heading}</Text>
-            <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`} title={title}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-              style={box} />
+            {media}
           </VStack>
         ) : (
           <div className="video-card-inner">
@@ -257,10 +277,7 @@ export function VideoCard({id, heading, title, compact, note}: {id?: string; hea
               {note && <Text type="supporting" color="secondary" className="video-card-note">{note}</Text>}
               {compact && <Text type="supporting" color="secondary" className="video-tap-hint">按此播放短片</Text>}
             </div>
-            <button type="button" className="video-poster" style={compact ? undefined : box} onClick={() => setPlaying(true)} aria-label={`播放：${title}`}>
-              <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" />
-              <span className="video-play" aria-hidden="true" />
-            </button>
+            {media}
           </div>
         )}
       </Card>

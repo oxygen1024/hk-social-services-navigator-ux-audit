@@ -140,9 +140,10 @@ export default function Service() {
 
   const next = (
     <section className="glance-next" aria-labelledby="next-step">
-      <strong id="next-step">下一步</strong>
+      <strong id="next-step">下一步點做？</strong>
       <Text>{rich(s.how)}</Text>
       <HStack gap={3} wrap="wrap">
+        {jump('eligibility', '申請資格')}
         {jump('apply', '申請步驟')}
         {hasCost && jump('cost', costTitle)}
         {jump('service-contacts', contacts.length > 1 ? `全部 ${contacts.length} 個電話` : '聯絡方法')}
@@ -204,18 +205,19 @@ export default function Service() {
         </VStack>
       </header>
 
-      <section className={'service-glance' + (s.youtube ? ' service-glance-has-video' : '')} aria-label="重點">
+      <section className="service-glance" aria-label="重點">
         <section className="glance-main">
-          <Text type="large">{rich(s.what)}</Text>
+          <p className="service-lead">{rich(s.what)}</p>
+          <a className="service-skip" href="#next-step">跳到申請及聯絡方法 ↓</a>
           {elig && <section className="glance-summary" aria-label="一眼睇晒">
             <dl>
               <div><dt>可以得到</dt><dd>{rich(elig.gets)}</dd></div>
-              {elig.okIf?.length > 0 && <div><dt>適合你，如果</dt><dd><ul>{elig.okIf.map((t: string) => <li key={t}>{t}</li>)}</ul></dd></div>}
-              {elig.notFor?.length > 0 && <div><dt>不適合或須留意</dt><dd><ul>{elig.notFor.map((t: string) => <li key={t}>{t}</li>)}</ul></dd></div>}
+              {elig.okIf?.length > 0 && <div><dt>適用條件</dt><dd><ul>{elig.okIf.map((t: string) => <li key={t}>{t}</li>)}</ul></dd></div>}
+              {elig.notFor?.length > 0 && <div><dt>限制及注意事項</dt><dd><ul>{elig.notFor.map((t: string) => <li key={t}>{t}</li>)}</ul></dd></div>}
               {elig.means === true && elig.meansNote && <div><dt>入息及資產</dt><dd>{elig.meansNote}</dd></div>}
             </dl>
           </section>}
-          <dl className={'glance-facts' + (s.speed ? ' glance-facts-four' : '')}>
+          <dl className="glance-facts">
             <div><dt>{s.aid ? '援助形式' : '費用'}</dt><dd>{s.aid || s.fund}</dd>
               {costBrief ? <dd className="glance-note">{rich(costBrief)}</dd> : hasCost && <dd className="glance-note">{jump('cost', '查看金額')}</dd>}</div>
             <div><dt>申請途徑</dt><dd>{s.routeLabel || ROUTES[s.route]}</dd></div>
@@ -228,11 +230,11 @@ export default function Service() {
           </dl>
           {s.contactJump && <Link href="#service-contacts" hasUnderline onClick={() => reveal('service-contacts')}>{s.contactJump}</Link>}
           {voices.length > 0 && jump('voices', `過來人提醒：${voices.length} 項官方網頁沒有寫的事`)}
-          {s.youtube && next}
           <HStack gap={2} wrap="wrap"><SaveButton id={s.id} name={s.name} /><Button label="資料有誤回報" variant="ghost" onClick={report} /></HStack>
         </section>
         <section className="glance-side">
-          {s.youtube ? <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} compact /> : next}
+          {next}
+          {s.youtube && <VideoCard id={s.youtube} heading="短片：了解這項服務" title={`${s.name}介紹短片`} compact />}
         </section>
       </section>
 
@@ -240,11 +242,11 @@ export default function Service() {
         {wideEligibility && eligibility}
         <section className="service-col" aria-label="資格及服務內容">
           {!wideEligibility && eligibility}
-          <Fold id="examples" title="這項服務適合哪些人士？" primary>
+          <Fold id="examples" title="這項服務適合哪些人士？">
             <Text>例如以下情況：</Text>
             {bullets(s.forWhom)}
           </Fold>
-          <Fold id="help" title="服務如何提供幫助？" primary>
+          <Fold id="help" title="服務如何提供幫助？">
             <section className="service-help-grid">
               <section><Heading level={3}>{s.userLabel || FIELD_BY_ID[s.field].userLabel}</Heading>
                 {s.elderPoints ? bullets(s.elderPoints) : <Text>{rich(s.elder)}</Text>}

@@ -16,11 +16,27 @@ const assert = require('node:assert/strict');
       await page.locator('[role=main] h1').waitFor();
     };
     await open('index.html');
-    assert.ok((await page.locator('.field-grid a').first().boundingBox()).y < 844, 'first field visible on phone');
+    assert.equal(await page.locator('[role=main] .field-grid').count(),0);
+    const start = page.locator('.start-actions a[href="need.html"]');
+    const button = await start.boundingBox();
+    assert.ok(button.height >= 60 && button.y + button.height < 844);
+    assert.equal(await page.locator('.home-film iframe').count(),0);
+    await page.locator('.home-film .video-poster').click();
+    assert.match(await page.locator('.home-film iframe').getAttribute('src'), /youtube-nocookie.com\/embed\/NthyOsAjMiE/);
+    await start.click();
+    await page.getByRole('radio',{name:/屋企長者/}).check();
+    await page.getByRole('button',{name:/下一步/}).click();
+    await page.getByRole('checkbox',{name:/需要人照顧日常起居/}).check();
+    await page.getByRole('button',{name:/下一步/}).click();
+    await page.getByRole('radio',{name:'70 歲或以上'}).check();
+    await page.getByRole('link',{name:'略過，直接睇結果'}).click();
+    await page.locator('.match-entry').first().waitFor();
+    assert.equal(new URL(page.url()).searchParams.has('age'),false);
     const cases = [['送飯','home-support'], ['書簿津貼','edu-school-grants'], ['交租','housing-ras']];
     for (const [word,id] of cases) {
       await open('index.html');
-      await page.getByRole('navigation',{name:'搜尋例子'}).getByRole('link',{name:word}).click();
+      await page.locator('#home-query').fill(word);
+      await page.locator('.home-search button').click();
       assert.equal(await page.getByRole('searchbox',{name:'搜尋服務'}).inputValue(),word);
       assert.ok(await page.locator('.service-row-main[href="service-'+id+'.html"]').isVisible(),word);
       assert.ok(await page.locator('.service-row-main[href="service-'+id+'.html"] [lang=en]').isVisible(),word+': search results show the English name');
@@ -60,7 +76,9 @@ const assert = require('node:assert/strict');
 
     await open('field-elderly.html');
     // 範疇主頁有導覽講解，而且短片移到上半部（位於首個服務類別標題之上）
-    assert.ok(await page.locator('.field-guide').isVisible(), 'field orientation guide visible');
+    await page.locator('.field-guide summary').click();
+    assert.ok(await page.locator('.field-guide dl').isVisible(), 'field orientation guide expandable');
+    await page.locator('.field-guide summary').click();
     const videoBox = await page.locator('#field-video').boundingBox();
     const firstCatBox = await page.locator('[role=main] h2').first().boundingBox();
     assert.ok(videoBox && firstCatBox && videoBox.y < firstCatBox.y, 'field video sits above service list');
@@ -71,7 +89,7 @@ const assert = require('node:assert/strict');
     await open('service-ccsv.html');
     // 重點區「下一步」的頁內連結：按下後展開並捲動到相應段落
     const index = page.locator('.glance-next');
-    for (const item of ['申請步驟','收費','聯絡方法']) {
+    for (const item of ['申請資格','申請步驟','收費','聯絡方法']) {
       const link=index.getByRole('link',{name:item,exact:true});
       const id = (await link.getAttribute('href')).slice(1);
       await link.click();

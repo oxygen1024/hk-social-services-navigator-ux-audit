@@ -10,19 +10,21 @@ const shots = process.argv[2];
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   const open = async (u) => { await p.goto(base + u); await p.waitForSelector("[role=main] h1"); await p.waitForTimeout(250); };
-  // 首頁應直接進入相應範疇，而非完整目錄。
+  // 首頁只在選單列出各範疇，點選後直達相應範疇。
   await open('index.html');
-  const fieldLinks = await p.locator('.field-grid a').evaluateAll(links =>
-    links.map(link => [link.getAttribute('href'), link.querySelector('strong').textContent]));
+  const fieldLinks = await p.locator('.care-menu a[href^="field-"]').evaluateAll(links =>
+    links.map(link => [link.getAttribute('href'), link.textContent]));
   assert.ok(fieldLinks.length >= 10);
   for (const [href, label] of fieldLinks) {
-    await p.locator(`.field-grid a[href="${href}"]`).click();
+    if (!await p.locator('.care-menu').evaluate(el => el.open)) await p.locator('.care-menu summary').click();
+    await p.locator(`.care-menu a[href="${href}"]`).click();
     assert.strictEqual(await p.locator('h1').innerText(), label);
     assert.ok(await p.locator('[role=main] a[href^="service-"]').count());
     assert.equal(await p.getByRole('combobox', {name: '中心類型'}).count(), 0);
     await p.goBack();
   }
-  await p.getByRole('link', {name: '按地區尋找綜合家庭服務中心及其他服務中心'}).click();
+  await open('index.html');
+  await p.locator('.home-alternatives [href="centres.html"]').click();
   assert.equal(await p.locator('h1').innerText(), '尋找就近服務中心');
   assert.ok(await p.getByRole('combobox', {name: '中心類型'}).isVisible());
   const h2s = () => p.$$eval("[role=main] h2", (h) => h.map((x) => x.textContent.trim()));
@@ -211,18 +213,19 @@ const shots = process.argv[2];
   await p.getByRole("checkbox", { name: /照顧長者好吃力/ }).check();
   await p.getByRole("button", { name: "下一步：補充資料" }).click();
   assert.strictEqual(await p.getByRole("radio", { name: "未夠 6 歲" }).count(), 0, "屋企長者不應問未夠 6 歲");
-  // 首頁短片移到上半部（位於範疇目錄之前）
+  // 手機以按需要找服務為第一步，主頁保留大型直版影片
   await open("index.html");
-  const homeVid = await p.locator(".home-video-strip").boundingBox();
-  const homeDir = await p.locator(".home-directory").boundingBox();
-  assert.ok(homeVid && homeDir && homeVid.y < homeDir.y, "首頁短片應位於服務範疇目錄之上");
+  const homeVid = await p.locator(".home-film .video-poster").boundingBox();
+  const start = await p.locator(".start-actions a").boundingBox();
+  assert.ok(start && start.height >= 60 && start.y + start.height < 700);
+  assert.ok(homeVid && homeVid.y > start.y && homeVid.width >= 270 && Math.abs(homeVid.width/homeVid.height-9/16)<.01);
   // 醫療及健康範疇頁包含導覽講解及 182 183 照顧者支援專線
   await open("field-health.html");
   assert.ok(await p.locator(".field-guide").isVisible(), "範疇主頁要有導覽講解");
   assert.ok(await p.locator('[role=main] a[href="service-carer-line.html"]').count() >= 1, "醫療及健康範疇應列出 182 183");
-  // 首頁「按服務範疇瀏覽」按需要排先後；長者服務跨範疇包含 18 區中醫及長者醫療券
+  // 首頁選單按需要排先後；長者服務跨範疇包含 18 區中醫及長者醫療券
   await open("index.html");
-  const topFields = await p.locator(".field-grid a strong").evaluateAll(els => els.slice(0, 5).map(e => e.textContent.trim()));
+  const topFields = await p.locator('.care-menu a[href^="field-"]' ).evaluateAll(els => els.slice(0, 5).map(e => e.textContent.trim()));
   assert.deepStrictEqual(topFields, ["緊急現金援助", "社會保障", "醫療及健康", "房屋", "長者服務"], "首頁前五個範疇應按需要排序");
   await open("field-elderly.html");
   assert.ok(await p.locator('[role=main] a[href="service-health-cmc.html"]').count() >= 1, "長者服務應列出 18 區政府資助中醫門診");

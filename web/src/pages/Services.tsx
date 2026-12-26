@@ -69,7 +69,8 @@ export default function Services() {
 
   const fieldVideo = field && liveVideo((VIDEOS as Record<string, string>)[field.id]);
   const guide: any = field && (FIELD_GUIDES as Record<string, any>)[field.id];
-  const fieldCatEntries = field ? CATEGORIES.filter(([, , fid]: string[]) => fid === field.id) : [];
+  const fieldCatEntries = field && !q && sort === 'category' ? CATEGORIES.filter(([id, , fid]: string[]) =>
+    fid === field.id && shown.some((s: any) => s.cat === id || (!fieldCats.includes(s.cat) && s.extraCats?.includes(id)))) : [];
   const centreFinder = (
     <VStack gap={3}>
         {!centresOnly && <Heading level={2}>尋找就近服務中心</Heading>}
@@ -120,44 +121,41 @@ export default function Services() {
             <VideoCard id={fieldVideo} heading={`短片：認識${field.label}`} title={`${field.label}介紹短片`} compact note="快速了解呢個範疇幫到啲乜" />
           </section>}
           <VStack gap={3} className="field-hero-guide">
-            {guide && <section className="field-guide" aria-label="呢個範疇適合邊個">
+            {fieldCatEntries.length > 0 && <nav aria-label="本範疇分類" className="field-cat-jumps">
+              {fieldCatEntries.map(([id, catLabel]: string[]) => <a key={id} href={`#cat-${id}`}>{catLabel}</a>)}
+            </nav>}
+            {guide && <details className="field-guide field-filters">
+              <summary>呢啲服務適合邊個？點樣開始？</summary>
               <dl>
-                <div><dt>提供俾邊個</dt><dd>{guide.who}</dd></div>
-                <div><dt>啱邊啲情況用</dt><dd><ul>{guide.fits.map((t: string) => <li key={t}>{t}</li>)}</ul></dd></div>
-                {fieldCatEntries.length > 0 && <div>
-                  <dt>入面分邊幾類</dt>
-                  <dd><nav aria-label="本範疇分類" className="field-cat-jumps">
-                    {fieldCatEntries.map(([id, catLabel]: string[]) => <a key={id} href={`#cat-${id}`}>{catLabel}</a>)}
-                  </nav></dd>
-                </div>}
-                <div><dt>唔知點開始？</dt><dd>{guide.start} 亦可以用<Link href="need.html" hasUnderline>按需要找服務</Link>逐步配對。</dd></div>
+                <div><dt>服務對象</dt><dd>{guide.who}</dd></div>
+                <div><dt>常見情況</dt><dd><ul>{guide.fits.map((t: string) => <li key={t}>{t}</li>)}</ul></dd></div>
+                <div><dt>第一步</dt><dd>{guide.start} 亦可以<Link href="need.html" hasUnderline>按需要找服務</Link>。</dd></div>
               </dl>
-            </section>}
-            <HStack gap={4} wrap="wrap">
-              <Link href="services.html" hasUnderline>查看其他服務範疇</Link>
-              <Link href="need.html" hasUnderline>按需要找服務</Link>
-            </HStack>
+            </details>}
           </VStack>
         </section>
       ) : (
         <VStack gap={2}>
           <Heading level={1}>{title}</Heading>
-          <Text>按服務範疇及類別列出社署及其他政府部門的服務。按服務名稱即可查看門檻、申請步驟、收費及聯絡方法。</Text>
-          {!q && <nav aria-label="服務範疇"><ul className="field-links">
-            {FIELDS.map(f => <li key={f.id}><a href={fieldUrl(f.id)}>{f.label}</a></li>)}
-          </ul></nav>}
+          <Text>輸入關鍵字或揀一個範疇，查看服務資格、收費同申請方法。</Text>
         </VStack>
       )}
-      {!field && !params.get('q') && <details className="field-filters directory-centres">
-        <summary>想按地區找服務中心？</summary>{centreFinder}
-      </details>}
       <section className="catalogue-tools" aria-label="搜尋及篩選服務">
         {!field && searchInput}
+        {!field && !q && <details className="field-filters">
+          <summary>按服務範疇瀏覽</summary>
+          <nav aria-label="服務範疇"><ul className="field-links">
+            {FIELDS.map(f => <li key={f.id}><a href={fieldUrl(f.id)}>{f.label}</a></li>)}
+          </ul></nav>
+        </details>}
         <details className="field-filters catalogue-filters">
-          <summary>篩選及排列服務{(fund !== 'all' || route || sort !== 'category') && '（已套用）'}</summary>
+          <summary>{field ? `搜尋及篩選${field.label}` : '篩選及排列服務'}{(fund !== 'all' || route || sort !== 'category') && '（已套用）'}</summary>
           <VStack gap={3}>{field && searchInput}{filters}</VStack>
         </details>
       </section>
+      {!field && !q && <details className="field-filters directory-centres">
+        <summary>想按地區找服務中心？</summary>{centreFinder}
+      </details>}
       {filtered && <Text role="status">{shown.length ? `找到 ${shown.length} 項服務` : '未找到相關服務。'}</Text>}
       {filtered && !shown.length && <VStack gap={2}>
         <Text>可以試試：用較短的字詞或日常用語（例如「送飯」「睇醫生」「交租」），清除上方的篩選，或改用問答按需要找服務。</Text>
